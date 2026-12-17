@@ -452,13 +452,14 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function renderReview(items) {
+// `translate` turns saved Russian feedback into the interface language.
+export function renderReview(items, translate = (text) => text) {
   if (!Array.isArray(items)) return '';
   return items
     .filter((it) => it && typeof it === 'object')
     .map((it) => {
       const status = it.status === 'ok' ? 'ok' : 'tip';
-      return `<article class="note ${status}"><h3>${escapeHtml(it.title)}</h3><p>${escapeHtml(it.message)}</p></article>`;
+      return `<article class="note ${status}"><h3>${escapeHtml(translate(it.title))}</h3><p>${escapeHtml(translate(it.message))}</p></article>`;
     })
     .join('\n');
 }

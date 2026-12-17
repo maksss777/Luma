@@ -4,9 +4,9 @@
 
 <a id="english"></a>
 
-**A Reading and Writing trainer for IELTS Academic and TOEFL iBT.** Tasks are in English, explanations are in Russian. The app runs locally and keeps your study history on your computer.
+**A Reading and Writing trainer for IELTS Academic and TOEFL iBT.** Tasks are in English, explanations follow the interface language. The app runs locally and keeps your study history on your computer.
 
-The interface is available in Russian and English. Use the **EN / RU** button in the header to switch; your choice is saved in the browser. Explanations, Writing feedback and lesson notes stay in Russian in both modes.
+The interface is available in Russian and English. Use the **EN / RU** button in the header to switch; your choice is saved in the browser. Answer explanations, Writing feedback, checklists and lessons are shown in the selected language, while the tasks themselves are always in English.
 
 In Reading you can mark how confident you are in each answer. If you chose “Sure” and got it wrong, Luma shows that question at the top of the review. In Writing you can return to a draft, improve the text and compare two versions side by side.
 
@@ -91,7 +91,7 @@ Server tests use a separate in-memory database. They do not change your study hi
 
 <a id="russian"></a>
 
-**Тренажёр Reading и Writing для IELTS Academic и TOEFL iBT.** Задания на английском, разборы на русском. Приложение работает локально и сохраняет историю занятий на компьютере.
+**Тренажёр Reading и Writing для IELTS Academic и TOEFL iBT.** Задания на английском, разборы на языке интерфейса: русском или английском. Приложение работает локально и сохраняет историю занятий на компьютере.
 
 В Reading можно отметить, насколько вы уверены в ответе. Если вы выбрали «Уверен» и ошиблись, Luma покажет этот вопрос в начале разбора. В Writing можно вернуться к черновику, доработать текст и сравнить две версии рядом.
 

@@ -388,7 +388,7 @@ function result(a){
  ${priority.map(({i,key,why,correct,quote})=>`<section class="card answer"><div class="row"><b class="${correct?'good':'bad'}">${t('Вопрос {n}',{n:i+1})} · ${correct?t('Верно'):t('Ошибка')}${a.marks[i]===true?' · '+t('Уверен'):a.marks[i]===false?' · '+t('Сомневаюсь'):''}</b>
  <button class="ico report" data-q="${i}" aria-label="${t('Сообщить об ошибке')}" ${a.reported.includes(i)?'disabled':''}>${icon('flag')}</button></div>
  <h3>${x.qs[i].q}</h3><p>${t('Ваш ответ — {a}',{a:x.qs[i].options[a.answers[i]]||t('пропуск')})}${correct?'':' · '+t('Правильный ответ — {a}',{a:'<b>'+x.qs[i].options[key]+'</b>'})}</p>
- ${quote?'<blockquote>'+quote+'</blockquote>':''}<p>${why}</p>
+ ${quote?'<blockquote>'+quote+'</blockquote>':''}<p>${t(why)}</p>
  <details><summary>${t('Показать текст')}</summary><p class="pre">${quote?x.body.replace(quote,'<mark>'+quote+'</mark>'):x.body}</p></details></section>`).join('')}</div>
  <div class="row sub">${button(t('Повторить'),'start/'+x.id,'btn soft')}${button(t('Другой текст')+' '+icon('arrow'),'start/'+next.id)}</div>`
  document.querySelectorAll('.report').forEach(el=>el.onclick=()=>{
@@ -408,7 +408,7 @@ function corrections(issues,editable){
  if(!issues.length)return ''
  return `<div class="edits">${issues.map((issue,i)=>`<div class="correction">
    <div><del>${esc(issue.original)}</del>${icon('arrow')}<ins>${esc(issue.replacement)}</ins></div>
-   <p>${esc(issue.reason)}</p>${editable?`<button class="link" data-fix="${i}">${t('Исправить')} ${icon('check')}</button>`:''}</div>`).join('')}</div>`
+   <p>${esc(t(issue.reason))}</p>${editable?`<button class="link" data-fix="${i}">${t('Исправить')} ${icon('check')}</button>`:''}</div>`).join('')}</div>`
 }
 function writingClock(key,minutes){
  const control=$('#timer'),reset=$('#resetTimer')
@@ -454,8 +454,8 @@ async function writing(pid,id){
   <p>${t('Версия {n} · Локальная проверка по правилам. Она не оценивает смысл текста и не прогнозирует балл экзамена.',{n:versions.length-idx})}</p>
   <div class="${before?'split':''}">${before?panel(before,t('Предыдущая версия')):''}${panel(v,t('Выбранная версия'))}</div>
   ${issues.length?`<h2 class="sub">${t('Проверьте эти места')}</h2>`+corrections(issues,false):''}
-  <h2 class="sub">${t('Рекомендации')}</h2><div class="stack">${renderReview(v.feedback)}</div>
-  ${before?`<h2 class="sub">${t('Изменения в проверке')}</h2><div class="card">`+v.feedback.map(f=>{const old=before.feedback.find(g=>g.title===f.title);return '<p>'+esc(f.title)+' — '+(!old?t('новая проверка'):old.status===f.status?t('без смены статуса'):f.status==='ok'?t('замечание устранено'):t('стоит проверить'))+'</p>'}).join('')+'</div>':''}
+  <h2 class="sub">${t('Рекомендации')}</h2><div class="stack">${renderReview(v.feedback,t)}</div>
+  ${before?`<h2 class="sub">${t('Изменения в проверке')}</h2><div class="card">`+v.feedback.map(f=>{const old=before.feedback.find(g=>g.title===f.title);return '<p>'+esc(t(f.title))+' — '+(!old?t('новая проверка'):old.status===f.status?t('без смены статуса'):f.status==='ok'?t('замечание устранено'):t('стоит проверить'))+'</p>'}).join('')+'</div>':''}
   <div class="sub">${button(t('Другие темы'),'practice/write','link')}</div>`
   return
  }
@@ -464,7 +464,7 @@ async function writing(pid,id){
  const content=fresh?cache.body:draft?.body??prev?.body??''
  main.innerHTML=back(t('К темам'),'practice/write')+`<div class="row top"><h2>${nameOf(p)}</h2><div class="timerBox"><button class="link" id="timer"></button><button id="resetTimer">${t('Сбросить')}</button></div></div>
  <div class="split"><section class="card instruction"><span class="tag Writing">${examName(exam)} · ${label(p)}</span>
- <p class="pre" lang="en">${esc(p.prompt)}</p><details><summary>${t('Как проверить себя')}</summary><ul>${p.checklist.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>
+ <p class="pre" lang="en">${esc(p.prompt)}</p><details><summary>${t('Как проверить себя')}</summary><ul>${p.checklist.map(c=>'<li>'+esc(t(c))+'</li>').join('')}</ul></details>
  ${last?'<p>'+button(t('Последний разбор'),'review/'+pid,'link')+'</p>':''}</section>
  <section class="card editor"><div class="row"><h3>${t('Ваш ответ')}</h3><small id="saved"></small></div>
  <textarea lang="en" aria-label="${t('Ваш ответ')}" maxlength="12000" id="body" placeholder="Start writing here…">${esc(content)}</textarea>
@@ -542,9 +542,9 @@ function library(id){
   const [question,options]=quizzes[key]
   return `<details class="card lesson" ${id===key?'open':''}>
    <summary><span class="tag ${skill}">${skill}</span> ${t(heading)} <span class="studied" data-key="${key}"></span></summary>
-   <p>${a}</p><blockquote>${q}</blockquote><p>${z}</p>
-   <section class="quiz" data-quiz="${key}"><h3>${t('Проверьте себя')}</h3><p>${question}</p>
-    <div class="opts stack">${options.map((option,i)=>`<button aria-pressed="false" data-opt="${i}"><i></i>${option}</button>`).join('')}</div>
+   <p>${t(a)}</p><blockquote>${q}</blockquote><p>${t(z)}</p>
+   <section class="quiz" data-quiz="${key}"><h3>${t('Проверьте себя')}</h3><p>${t(question)}</p>
+    <div class="opts stack">${options.map((option,i)=>`<button aria-pressed="false" data-opt="${i}"><i></i>${t(option)}</button>`).join('')}</div>
     <p role="status"></p>
    </section>${button(t('Перейти к заданию')+' '+icon('arrow'),dest,'link')}</details>`
  }).join('')}</div>`
@@ -563,7 +563,7 @@ function library(id){
    buttons.forEach(o=>o.setAttribute('aria-pressed',String(b===o)))
    el.classList.toggle('miss',!ok)
    msg.className=ok?'good':'bad'
-   msg.textContent=ok?t('Верно!')+' '+explanation:t('Попробуйте ещё раз. Сверьтесь с правилом выше.')
+   msg.textContent=ok?t('Верно!')+' '+t(explanation):t('Попробуйте ещё раз. Сверьтесь с правилом выше.')
    enter(msg,0,4,0,180)
    if(ok){passed.add(name);local(memory,[...passed]);badges()}
   })
