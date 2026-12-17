@@ -1,5 +1,96 @@
 # Luma
 
+[English](#english) · [Русский](#russian)
+
+<a id="english"></a>
+
+**A Reading and Writing trainer for IELTS Academic and TOEFL iBT.** Tasks are in English, explanations are in Russian. The app runs locally and keeps your study history on your computer.
+
+The interface is available in Russian and English. Use the **EN / RU** button in the header to switch; your choice is saved in the browser. Explanations, Writing feedback and lesson notes stay in Russian in both modes.
+
+In Reading you can mark how confident you are in each answer. If you chose “Sure” and got it wrong, Luma shows that question at the top of the review. In Writing you can return to a draft, improve the text and compare two versions side by side.
+
+## Quick start
+
+You need **Node.js 24** with the built-in `node:sqlite` module. No npm packages have to be installed.
+
+1. Open a terminal in the folder with `package.json` and run `node server.mjs`. On Windows you can simply run `Start-Luma.cmd`.
+2. Open [http://127.0.0.1:4317/](http://127.0.0.1:4317/) in your browser. The first session is available without registration.
+3. Keep the server window open while you study. Press `Ctrl+C` to stop it.
+
+If the port is busy, start the server on another port. In PowerShell you can do it like this.
+
+```powershell
+$env:PORT = "4318"
+node server.mjs
+```
+
+Then open [http://127.0.0.1:4318/](http://127.0.0.1:4318/).
+
+## Tasks in version 0.2
+
+| Exam | Reading | Writing |
+| --- | --- | --- |
+| IELTS Academic | 3 texts, 15 True / False / Not Given questions | 6 Task 2 essay topics |
+| TOEFL iBT | 3 texts, 15 comprehension and vocabulary questions | 6 email writing tasks |
+
+These are short practice tasks. Luma does not run a full mock exam and does not calculate an official score.
+
+### Reading
+
+Choose a text in the “Practice” section. You can allow 10 minutes for five questions or turn the timer off before the test starts. After submitting, open the review and compare your answer with the explanation. For questions whose answer is supported by the text, you can view the highlighted passage.
+
+Mistakes go into a review queue grouped by skill. For example, if you confused *False* and *Not Given*, Luma will suggest practising on another text a day later. After a successful review, the next one is scheduled three days later.
+
+### Writing
+
+Open a topic, read the task and write your answer. The editor saves your draft, counts words and lets you pause the timer. When time runs out, the text stays in the editor until you submit it.
+
+Click **“Check”**, read the recommendations and choose **“Revise”**. After the next check you can compare the versions. Local rules catch individual repetitions and agreement errors, but they may miss a mistake or suggest an unnecessary edit. To check your arguments and how fully you answered the task, use the “How to check yourself” section.
+
+### Progress and materials
+
+- **Overview** shows unfinished sessions, your day streak and your weekly goal. Click a date to see the results for that day.
+- **Practice** lets you search tasks by topic, filter them by status and save them to favourites.
+- **Progress** keeps your attempt history and review queue. Every completed test and every new checked version of a text counts towards the weekly goal.
+- **Materials** contains four short lessons with self-check questions.
+
+## Data storage
+
+On first launch the server creates the `data/luma.sqlite` database. It stores profiles, answers, drafts, text versions and favourites. The Writing timer state, completed lessons and the interface language are saved in the browser.
+
+Guest access is tied to a cookie for 30 days. To keep your guest history, choose **“Sign in” → “Create profile”** in the same browser. When you sign in to an existing profile, guest results are not transferred.
+
+To make a backup, stop the server and copy the whole `data/` folder. Keep it separate from the source code you publish. The current version is designed to run on a personal computer.
+
+## Development
+
+The client is written in JavaScript, HTML and CSS. The server uses built-in Node.js modules and SQLite. The client does not need a build step.
+
+| File | Purpose |
+| --- | --- |
+| [server.mjs](server.mjs) | HTTP server, profiles, sessions and SQLite storage |
+| [reading.mjs](reading.mjs) | Reading texts, questions, answer keys and explanations |
+| [repeat.mjs](repeat.mjs) | Skill-based review schedule |
+| [public/app.mjs](public/app.mjs) | Navigation, exercises, editor and study history |
+| [public/writing.mjs](public/writing.mjs) | Writing topics, checklists and recommendations |
+| [public/learn.mjs](public/learn.mjs) | Hints, search and progress calculation |
+| [public/i18n.mjs](public/i18n.mjs) | Switching the interface between Russian and English |
+| [public/styles.css](public/styles.css) and [public/theme.css](public/theme.css) | Responsive layout, styling and animations |
+| [test/](test/) | Server and learning module tests |
+
+Run the tests from the project root.
+
+```sh
+node --test
+```
+
+Server tests use a separate in-memory database. They do not change your study history.
+
+---
+
+<a id="russian"></a>
+
 **Тренажёр Reading и Writing для IELTS Academic и TOEFL iBT.** Задания на английском, разборы на русском. Приложение работает локально и сохраняет историю занятий на компьютере.
 
 В Reading можно отметить, насколько вы уверены в ответе. Если вы выбрали «Уверен» и ошиблись, Luma покажет этот вопрос в начале разбора. В Writing можно вернуться к черновику, доработать текст и сравнить две версии рядом.
