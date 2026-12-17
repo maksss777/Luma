@@ -17,6 +17,7 @@ header{border-color:#e2ecf2;background:#ffffffef;position:relative;z-index:3}
 .tools{gap:18px}
 .tools>.ico,.pin{position:relative;min-height:38px;min-width:38px;border-radius:12px;color:var(--muted)}
 .tools>.ico svg,.pin svg{width:21px;height:21px}
+.tools>.lang{font-size:13px;font-weight:700;letter-spacing:.04em}
 .has:after{content:'';border-radius:50%;width:7px;height:7px;position:absolute;right:4px;top:5px;background:#13baa3;border:2px solid #fff}
 .pin[aria-pressed=true]{color:var(--sky);background:#e6f1ff}
 .pin[aria-pressed=true] svg{fill:#bfdbff;animation:bounce .36s var(--ease)}

@@ -17,7 +17,7 @@ const promptFor=id=>prompts.find(p=>p.id===id)
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})}
 const valid=(ok,msg)=>{if(!ok) fail(msg)}
 const entry=fileURLToPath(new URL('.',import.meta.url))
-const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/writing.mjs':'writing.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
+const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/writing.mjs':'writing.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
 const mime={html:'text/html',mjs:'text/javascript',svg:'image/svg+xml',css:'text/css'}
 
 export function makeApp(file=':memory:'){

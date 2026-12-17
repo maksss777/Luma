@@ -69,6 +69,7 @@ node server.mjs
 | [public/app.mjs](public/app.mjs) | Навигация, упражнения, редактор и история занятий |
 | [public/writing.mjs](public/writing.mjs) | Темы Writing, чек-листы и рекомендации |
 | [public/learn.mjs](public/learn.mjs) | Подсказки, поиск и расчёт прогресса |
+| [public/i18n.mjs](public/i18n.mjs) | Переключение интерфейса между русским и английским |
 | [public/styles.css](public/styles.css) и [public/theme.css](public/theme.css) | Адаптивная вёрстка, оформление и анимации |
 | [test/](test/) | Тесты сервера и учебных модулей |
 

@@ -1,5 +1,6 @@
-import {week,streak,plural,filterSets,rewrite,timeLeft,findIssues} from './learn.mjs'
+import {week,streak,filterSets,rewrite,timeLeft,findIssues} from './learn.mjs'
 import {prompts,countWords,renderReview} from './writing.mjs'
+import {t,count,setLang,getLang,locale,weekdays,nameOf} from './i18n.mjs'
 const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal')
 const icons={
  bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',
@@ -21,27 +22,41 @@ const icons={
 }
 const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"/></svg>`
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const date=t=>new Date(t).toLocaleDateString('ru',{day:'numeric',month:'short'})
-const clock=t=>[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
+const date=ms=>new Date(ms).toLocaleDateString(locale(),{day:'numeric',month:'short'})
+const clock=s=>[Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')
 const examName=e=>e==='IELTS'?'IELTS Academic':'TOEFL iBT'
 let exam=localStorage.exam==='TOEFL'?'TOEFL':'IELTS',state,view='',interval,flush=null,serial=0,toastTimer,readingTab='read'
 const readers=()=>state.catalog.filter(x=>x.exam===exam)
 const writers=()=>prompts.filter(x=>x.exam===exam)
 const readInfo=id=>state.catalog.find(x=>x.id===id)
 const writeInfo=id=>prompts.find(x=>x.id===id)
-function notice(msg){$('#toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4400)}
+setLang(localStorage.lang)
+function applyLang(){
+ document.documentElement.lang=getLang()
+ $('nav').setAttribute('aria-label',t('Навигация'))
+ $('nav').innerHTML=''
+ for(const k of ['aria-label','title'])$('#favs').setAttribute(k,t('Избранное'))
+ const other=getLang()==='en'?'ru':'en',lang=$('#lang')
+ lang.textContent=other.toUpperCase()
+ lang.lang=other
+ for(const k of ['aria-label','title'])lang.setAttribute(k,other==='en'?'English version':'Русская версия')
+ const loading=$('#main .skeleton')
+ if(loading)loading.textContent=t('Загружаем занятия…')
+}
+applyLang()
+function notice(msg){$('#toast').textContent=t(msg);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4400)}
 async function api(route,body={}){
- const res=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{throw Error('Нет связи с локальным сервером. Проверьте запуск Luma.')})
+ const res=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{throw Error(t('Нет связи с локальным сервером. Проверьте запуск Luma.'))})
  const v=await res.json()
- if(!res.ok)throw Error(v.error)
+ if(!res.ok)throw Error(t(v.error))
  return v
 }
 function listen(id,fn,ev='click'){const el=$(id);if(el)el.addEventListener(ev,e=>{e.preventDefault();Promise.resolve().then(()=>fn(e)).catch(err=>notice(err.message))})}
 const go=hash=>{if(location.hash==='#'+hash)load();else location.hash=hash}
 const button=(text,h,c='btn')=>`<a class="${c}" href="#${h}">${text}</a>`
-const back=(text='К тренировкам',dest='practice')=>button(icon('back')+text,dest,'back')
+const back=(text=t('К тренировкам'),dest='practice')=>button(icon('back')+text,dest,'back')
 function pop(title,html){
- modal.innerHTML=`<div class="row"><h2>${title}</h2><button class="round" id="close" aria-label="Закрыть">${icon('close')}</button></div>${html}`
+ modal.innerHTML=`<div class="row"><h2>${title}</h2><button class="round" id="close" aria-label="${t('Закрыть')}">${icon('close')}</button></div>${html}`
  listen('#close',()=>modal.close())
  modal.showModal()
 }
@@ -64,7 +79,7 @@ function moveNav(){
 }
 window.addEventListener('resize',moveNav)
 function shell(){
- const menu=[['home','Обзор'],['book','Практика'],['chart','Прогресс'],['library','Материалы']]
+ const menu=[['home',t('Обзор')],['book',t('Практика')],['chart',t('Прогресс')],['library',t('Материалы')]]
  if(!$('nav a'))$('nav').innerHTML=menu.map(([k,t],i)=>button(icon(k)+t,pages[i],'navItem')).join('')
  document.querySelectorAll('nav a').forEach((el,i)=>{
   const active=i===navIndex(view)
@@ -73,21 +88,21 @@ function shell(){
  })
  moveNav()
  const me=state.user
- $('#profile').innerHTML=`<span class="avatar">${me.login?esc(me.name[0].toUpperCase()):icon('user')}</span><b>${me.login?esc(me.name):'Войти'}</b>${me.login?icon('down'):''}`
+ $('#profile').innerHTML=`<span class="avatar">${me.login?esc(me.name[0].toUpperCase()):icon('user')}</span><b>${me.login?esc(me.name):t('Войти')}</b>${me.login?icon('down'):''}`
  $('#favs').innerHTML=icon('bookmark')
  $('#favs').classList.toggle('has',state.favorites.length>0)
 }
 function pin(id){
- const yes=state.favorites.includes(id)
- return `<button data-pin="${id}" class="ico pin" aria-pressed="${yes}" title="${yes?'Убрать из избранного':'В избранное'}" aria-label="${yes?'Убрать из избранного':'В избранное'}">${icon('bookmark')}</button>`
+ const yes=state.favorites.includes(id),text=yes?t('Убрать из избранного'):t('В избранное')
+ return `<button data-pin="${id}" class="ico pin" aria-pressed="${yes}" title="${text}" aria-label="${text}">${icon('bookmark')}</button>`
 }
 listen('#favs',favorites)
 function favorites(){
- pop('Избранное',state.favorites.length?`<div class="stack favorites">${state.favorites.map(id=>{
+ pop(t('Избранное'),state.favorites.length?`<div class="stack favorites">${state.favorites.map(id=>{
   const r=readInfo(id),p=r||writeInfo(id)
   if(!p)return ''
-  return `<div class="row">${button(`<small>${p.exam} · ${r?'Reading':'Writing'}</small><b>${p.title}</b>`,(r?'start/':'write/')+id,'favorite')}${pin(id)}</div>`
- }).join('')}</div>`:`<p>Сохраняйте задания значком закладки. Здесь соберутся темы обоих экзаменов.</p>${button('К заданиям '+icon('arrow'),'practice')}`)
+  return `<div class="row">${button(`<small>${p.exam} · ${r?'Reading':'Writing'}</small><b>${nameOf(p)}</b>`,(r?'start/':'write/')+id,'favorite')}${pin(id)}</div>`
+ }).join('')}</div>`:`<p>${t('Сохраняйте задания значком закладки. Здесь соберутся темы обоих экзаменов.')}</p>${button(t('К заданиям')+' '+icon('arrow'),'practice')}`)
  modal.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>modal.close()))
 }
 document.addEventListener('click',async e=>{
@@ -100,7 +115,7 @@ document.addEventListener('click',async e=>{
   document.querySelectorAll('[data-pin]').forEach(p=>{if(p.dataset.pin===item)p.outerHTML=pin(item)})
   $('#favs').classList.toggle('has',state.favorites.length>0)
   if(modal.open)favorites()
-  else notice(on?'Добавлено в избранное':'Убрано из избранного')
+  else notice(on?t('Добавлено в избранное'):t('Убрано из избранного'))
   if($('#filter')?.value==='favorites')$('#filter').dispatchEvent(new Event('change'))
  }catch(err){notice(err.message)}finally{el.disabled=false}
 })
@@ -108,23 +123,23 @@ function activity(){
  const goal=state.user.goal,{days,total}=week(events()),pct=Math.min(Math.round(total*100/goal),100)
  const series=streak(events())
  return `<section class="activity card">
- <div class="row"><h3>Цель на неделю</h3><button class="ico" id="goal" aria-label="Изменить цель" title="Изменить цель">${icon('edit')}</button></div>
+ <div class="row"><h3>${t('Цель на неделю')}</h3><button class="ico" id="goal" aria-label="${t('Изменить цель')}" title="${t('Изменить цель')}">${icon('edit')}</button></div>
  <div class="activityBody">
- <div class="ring" role="img" aria-label="Выполнено ${pct}%">
+ <div class="ring" role="img" aria-label="${t('Выполнено {pct}%',{pct})}">
  <svg viewBox="0 0 120 120"><defs><linearGradient id="arc" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#387ded"/><stop offset="1" stop-color="#13c9a0"/></linearGradient></defs>
  <circle cx="60" cy="60" r="51" stroke="#e2f0f5" stroke-width="10" fill="none"/>
  <circle class="value" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-pct}" stroke-linecap="round" stroke="url(#arc)" stroke-width="10" fill="none"/></svg>
- <div><b>${total}<span> / ${goal}</span></b><small>занятий</small></div></div>
- <div class="weekText"><strong>${pct===100?'Цель достигнута!':total?'Так держать!':'Всё впереди!'}</strong>
- <span>${pct===100?goal<14?'Можно увеличить цель':'Отличная неделя!':goal-total===1?'Осталось одно занятие':`Осталось ${plural(goal-total,'занятие','занятия','занятий')}`}</span>
- <span class="series">${icon('flame')}${series?plural(series,'день','дня','дней')+' подряд':'Начните серию'}</span></div></div>
- <div class="days">${days.map((d,i)=>`<button data-day="${i}" class="${d.lessons.length?'done':''} ${d.today?'today':''}" aria-label="${date(d.date)} · ${plural(d.lessons.length,'занятие','занятия','занятий')}"><span>${d.name}</span><b>${d.lessons.length?icon('check'):d.date.getDate()}</b></button>`).join('')}</div></section>`
+ <div><b>${total}<span> / ${goal}</span></b><small>${t('занятий')}</small></div></div>
+ <div class="weekText"><strong>${pct===100?t('Цель достигнута!'):total?t('Так держать!'):t('Всё впереди!')}</strong>
+ <span>${pct===100?goal<14?t('Можно увеличить цель'):t('Отличная неделя!'):goal-total===1?t('Осталось одно занятие'):t('Осталось {n}',{n:count(goal-total,'занятие')})}</span>
+ <span class="series">${icon('flame')}${series?t('{n} подряд',{n:count(series,'день')}):t('Начните серию')}</span></div></div>
+ <div class="days">${days.map((d,i)=>`<button data-day="${i}" class="${d.lessons.length?'done':''} ${d.today?'today':''}" aria-label="${date(d.date)} · ${count(d.lessons.length,'занятие')}"><span>${weekdays()[i]}</span><b>${d.lessons.length?icon('check'):d.date.getDate()}</b></button>`).join('')}</div></section>`
 }
 function bindDays(){
  const {days}=week(events())
  document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>{
   const d=days[+el.dataset.day]
-  pop(date(d.date),d.lessons.length?history(d.lessons):`<p>На этот день пока нет завершённых занятий.</p>${button('Выбрать тренировку','practice')}`)
+  pop(date(d.date),d.lessons.length?history(d.lessons):`<p>${t('На этот день пока нет завершённых занятий.')}</p>${button(t('Выбрать тренировку'),'practice')}`)
   modal.querySelectorAll('a').forEach(a=>a.onclick=()=>modal.close())
  })
  bindGoal()
@@ -147,27 +162,27 @@ function home(){
  function skill(isRead){
   const group=isRead?sets:works,completed=counts(group),kind=isRead?'Reading':'Writing'
   return button(`<div class="skillTitle"><span class="tile">${icon(isRead?'book':'edit')}</span><h3>${kind}</h3></div>
-   <p>${isRead?`${plural(group.length,'текст','текста','текстов')} · ${group.length*5} вопросов`:`${plural(group.length,'тема','темы','тем')} · ${exam==='IELTS'?'Эссе':'Письма'}`}</p>
+   <p>${isRead?`${count(group.length,'текст')} · ${t('{n} вопросов',{n:group.length*5})}`:`${count(group.length,'тема')} · ${exam==='IELTS'?t('Эссе'):t('Письма')}`}</p>
    <img src="/${isRead?'book':'pen'}.svg" alt="">
-   <span class="goSkill">${completed===group.length?'Повторить':group.some(inProgress)?'Продолжить':'Выбрать тему'} ${icon('arrow')}</span>`,'practice/'+(isRead?'read':'write'),'skill '+kind)
+   <span class="goSkill">${completed===group.length?t('Повторить'):group.some(inProgress)?t('Продолжить'):t('Выбрать тему')} ${icon('arrow')}</span>`,'practice/'+(isRead?'read':'write'),'skill '+kind)
  }
- const lesson=exam==='IELTS'?['facts','False или Not Given?','Как отличить противоречие от отсутствия данных.']:['mail','Вежливая просьба','Как сформулировать просьбу в письме.']
- main.innerHTML=title(state.user.login?'Привет, '+esc(state.user.name)+'!':'Моя подготовка')+`
+ const lesson=exam==='IELTS'?['facts',t('False или Not Given?'),t('Как отличить противоречие от отсутствия данных.')]:['mail',t('Вежливая просьба'),t('Как сформулировать просьбу в письме.')]
+ main.innerHTML=title(state.user.login?t('Привет, {name}!',{name:esc(state.user.name)}):t('Моя подготовка'))+`
  <div class="overview">
-  <section class="hero" aria-label="Рекомендованные задания">
+  <section class="hero" aria-label="${t('Рекомендованные задания')}">
    <div class="feature" aria-live="polite"></div>
    <div class="row heroNav">
-    <div class="dots">${slides.map((s,i)=>`<button aria-label="Показать задание ${i+1}" data-slide="${i}"></button>`).join('')}</div>
-    <div class="arrows"><button class="round" id="heroPrev" aria-label="Предыдущее задание">${icon('back')}</button><button class="round" id="heroNext" aria-label="Следующее задание">${icon('arrow')}</button></div>
+    <div class="dots">${slides.map((s,i)=>`<button aria-label="${t('Показать задание {n}',{n:i+1})}" data-slide="${i}"></button>`).join('')}</div>
+    <div class="arrows"><button class="round" id="heroPrev" aria-label="${t('Предыдущее задание')}">${icon('back')}</button><button class="round" id="heroNext" aria-label="${t('Следующее задание')}">${icon('arrow')}</button></div>
    </div>
   </section>${activity()}
  </div>
- ${due.length?button(icon('time')+'Пора повторить · '+plural(due.length,'навык','навыка','навыков')+icon('arrow'),'progress','card row reminder'):''}
- <div class="row sub"><h2>Тренировки</h2>${button('Все задания '+icon('arrow'),'practice','link')}</div>
+ ${due.length?button(icon('time')+t('Пора повторить')+' · '+count(due.length,'навык')+icon('arrow'),'progress','card row reminder'):''}
+ <div class="row sub"><h2>${t('Тренировки')}</h2>${button(t('Все задания')+' '+icon('arrow'),'practice','link')}</div>
  <div class="skills">${skill(true)}${skill(false)}</div>
- <div class="below"><div><div class="row sub"><h2>${resume.length?'Последние занятия':'С чего начать'}</h2>${resume.length?button('Вся история '+icon('arrow'),'progress','link'):''}</div>
- ${resume.length?history(resume.slice(0,3)):button(`<span class="tile">${icon('goal')}</span><div><strong>Первая тренировка</strong><small>Ответьте на пять вопросов и посмотрите разбор.</small></div>${icon('arrow')}`,destination(first),'card line tutorial')}</div>
- <div><h2 class="sub">Из материалов</h2>${button(`<span class="tile">${icon('library')}</span><div><strong>${lesson[1]}</strong><small>${lesson[2]}</small></div>${icon('arrow')}`,'library/'+lesson[0],'card line tutorial')}</div></div>`
+ <div class="below"><div><div class="row sub"><h2>${resume.length?t('Последние занятия'):t('С чего начать')}</h2>${resume.length?button(t('Вся история')+' '+icon('arrow'),'progress','link'):''}</div>
+ ${resume.length?history(resume.slice(0,3)):button(`<span class="tile">${icon('goal')}</span><div><strong>${t('Первая тренировка')}</strong><small>${t('Ответьте на пять вопросов и посмотрите разбор.')}</small></div>${icon('arrow')}`,destination(first),'card line tutorial')}</div>
+ <div><h2 class="sub">${t('Из материалов')}</h2>${button(`<span class="tile">${icon('library')}</span><div><strong>${lesson[1]}</strong><small>${lesson[2]}</small></div>${icon('arrow')}`,'library/'+lesson[0],'card line tutorial')}</div></div>`
  let pos=0
  function slide(next,dir=0){
   pos=(next+slides.length)%slides.length
@@ -176,9 +191,9 @@ function home(){
   const free=isR&&active&&!state.attempts.find(x=>x.rid===p.id&&!x.finished)?.deadline
   const hero=$('.hero')
   hero.dataset.palette=pos
-  $('.feature').innerHTML=`<div class="kicker">${icon(active?'time':'sun')}${active?'Продолжить занятие':pos===0?'Практика дня':isR?'Работа с текстом':'Письменная практика'}</div>
-   <h2>${p.title}</h2><div class="meta">${icon(isR?'book':'edit')} ${isR?'Reading':'Writing'} <i></i> ${isR?'5 вопросов':exam==='IELTS'?'Task 2':'Письмо'} <i></i> ${icon('time')} ${free?'Без таймера':duration+' мин'}</div>
-   ${button((active?'Продолжить':'Начать практику')+icon('arrow'),destination(p),'btn primary')}`
+  $('.feature').innerHTML=`<div class="kicker">${icon(active?'time':'sun')}${active?t('Продолжить занятие'):pos===0?t('Практика дня'):isR?t('Работа с текстом'):t('Письменная практика')}</div>
+   <h2>${nameOf(p)}</h2><div class="meta">${icon(isR?'book':'edit')} ${isR?'Reading':'Writing'} <i></i> ${isR?t('{n} вопросов',{n:5}):exam==='IELTS'?'Task 2':t('Письмо')} <i></i> ${icon('time')} ${free?t('Без таймера'):t('{n} мин',{n:duration})}</div>
+   ${button((active?t('Продолжить'):t('Начать практику'))+icon('arrow'),destination(p),'btn primary')}`
   document.querySelectorAll('[data-slide]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===pos)))
   if(dir)enter($('.feature'),dir*18,0)
  }
@@ -195,27 +210,29 @@ function home(){
  },{passive:true})
  bindDays()
 }
-const label=p=>p.exam==='IELTS'?'Task 2 · Эссе':'Write an Email · Письмо'
+const label=p=>p.exam==='IELTS'?t('Task 2 · Эссе'):t('Write an Email · Письмо')
 function practice(tab){
  readingTab=tab==='write'?'write':'read'
- const isR=readingTab==='read',group=isR?readers():writers(),done=events()
- main.innerHTML=title('Практика')+`
+ const isR=readingTab==='read',done=events()
+ // Search and cards use the titles of the current interface language.
+ const group=(isR?readers():writers()).map(p=>({...p,title:nameOf(p),topic:p.topic&&t(p.topic)}))
+ main.innerHTML=title(t('Практика'))+`
  <div class="row catalogTop"><div class="tabs">${button(icon('book')+'Reading','practice/read',isR?'active':'')}${button(icon('edit')+'Writing','practice/write',isR?'':'active')}</div>
- <button class="link" id="random">${icon('star')} Случайная тема</button></div>
- <div class="filters"><label class="search">${icon('search')}<input type="search" placeholder="Поиск по темам" aria-label="Поиск по темам" id="query"></label>
- <select id="filter" aria-label="Фильтр заданий"><option value="all">Все задания</option><option value="favorites">Избранное</option><option value="new">Новые</option><option value="open">В процессе</option><option value="done">Пройденные</option></select></div>
+ <button class="link" id="random">${icon('star')} ${t('Случайная тема')}</button></div>
+ <div class="filters"><label class="search">${icon('search')}<input type="search" placeholder="${t('Поиск по темам')}" aria-label="${t('Поиск по темам')}" id="query"></label>
+ <select id="filter" aria-label="${t('Фильтр заданий')}"><option value="all">${t('Все задания')}</option><option value="favorites">${t('Избранное')}</option><option value="new">${t('Новые')}</option><option value="open">${t('В процессе')}</option><option value="done">${t('Пройденные')}</option></select></div>
  <div class="three list" id="sets"></div>
- <p class="muted">Короткие тренировки · ${isR?exam==='IELTS'?'True / False / Not Given':'Read an Academic Passage':label(group[0])}</p>`
+ <p class="muted">${t('Короткие тренировки')} · ${isR?exam==='IELTS'?'True / False / Not Given':'Read an Academic Passage':label(group[0])}</p>`
  let matching=[]
  function update(){
   matching=filterSets(group,$('#query').value,$('#filter').value,state.favorites,group.filter(inProgress).map(p=>p.id),done.map(e=>e.item.id))
   $('#sets').innerHTML=matching.map(p=>{
    const active=inProgress(p),result=done.find(e=>e.item.id===p.id)
    return `<article class="card catalogue ${isR?'rc':'wc'}"><div class="row"><span class="tag ${isR?'Reading':'Writing'}">${isR?p.topic+' · '+p.level:label(p)}</span>${pin(p.id)}</div>
-    <h3>${p.title}</h3><p class="meta">${icon('time')}${isR?'10 мин · 5 вопросов':exam==='IELTS'?'40 мин · от 250 слов':'7 мин · 3 пункта'}</p>
-    <small>${active?isR?'В процессе':'Есть черновик':result?'Последний результат · '+result.result:'Ещё не пройдено'}</small>
-    ${button((active?'Продолжить':result?'Повторить':'Начать')+icon('arrow'),destination(p),'btn soft')}</article>`
-  }).join('')||'<div class="card empty">Нет подходящих заданий. <button id="reset" class="link">Сбросить фильтры</button></div>'
+    <h3>${p.title}</h3><p class="meta">${icon('time')}${isR?t('10 мин · 5 вопросов'):exam==='IELTS'?t('40 мин · от 250 слов'):t('7 мин · 3 пункта')}</p>
+    <small>${active?isR?t('В процессе'):t('Есть черновик'):result?t('Последний результат · {r}',{r:result.result}):t('Ещё не пройдено')}</small>
+    ${button((active?t('Продолжить'):result?t('Повторить'):t('Начать'))+icon('arrow'),destination(p),'btn soft')}</article>`
+  }).join('')||`<div class="card empty">${t('Нет подходящих заданий.')} <button id="reset" class="link">${t('Сбросить фильтры')}</button></div>`
   $('#random').disabled=!matching.length
   listen('#reset',()=>{$('#query').value='';$('#filter').value='all';update()})
  }
@@ -227,64 +244,64 @@ function practice(tab){
 function account(signup=false){
  const u=state.user
  if(u.login){
-  pop('Профиль',`<h3>${esc(u.name)}</h3><p>${esc(u.login)}</p><p>Профиль и занятия хранятся локально на этом компьютере.</p><button class="btn" id="logout">Выйти</button>`)
+  pop(t('Профиль'),`<h3>${esc(u.name)}</h3><p>${esc(u.login)}</p><p>${t('Профиль и занятия хранятся локально на этом компьютере.')}</p><button class="btn" id="logout">${t('Выйти')}</button>`)
   listen('#logout',async()=>{await sync();await api('logout');modal.close();go('home')})
   return
  }
- pop(signup?'Создать профиль':'Войти в Luma',`<p>${signup?'Сохраним текущие занятия в новом профиле.':'Вход в локальный профиль на этом компьютере. Гостевые занятия не переносятся при входе.'}</p>
- <form id="auth">${signup?'<label>Имя<input name="name" required maxlength="36" autocomplete="given-name"></label>':''}
- <label>Электронная почта<input name="email" type="email" required autocomplete="username"></label>
- <label>Пароль<input name="password" type="password" required minlength="8" maxlength="128" placeholder="Минимум 8 символов" autocomplete="${signup?'new':'current'}-password"></label>
- <small>Для локальной версии используйте отдельный пароль. Письма не отправляются.</small><p class="err" role="alert"></p>
- <button class="btn">${signup?'Зарегистрироваться':'Войти'}</button></form>
- <button id="change" class="link">${signup?'У меня уже есть профиль':'Создать профиль'}</button>`)
+ pop(signup?t('Создать профиль'):t('Войти в Luma'),`<p>${signup?t('Сохраним текущие занятия в новом профиле.'):t('Вход в локальный профиль на этом компьютере. Гостевые занятия не переносятся при входе.')}</p>
+ <form id="auth">${signup?`<label>${t('Имя')}<input name="name" required maxlength="36" autocomplete="given-name"></label>`:''}
+ <label>${t('Электронная почта')}<input name="email" type="email" required autocomplete="username"></label>
+ <label>${t('Пароль')}<input name="password" type="password" required minlength="8" maxlength="128" placeholder="${t('Минимум 8 символов')}" autocomplete="${signup?'new':'current'}-password"></label>
+ <small>${t('Для локальной версии используйте отдельный пароль. Письма не отправляются.')}</small><p class="err" role="alert"></p>
+ <button class="btn">${signup?t('Зарегистрироваться'):t('Войти')}</button></form>
+ <button id="change" class="link">${signup?t('У меня уже есть профиль'):t('Создать профиль')}</button>`)
  listen('#change',()=>account(!signup))
  listen('#auth',async e=>{
   try{await sync();await api(signup?'register':'login',Object.fromEntries(new FormData(e.target)));modal.close();go('home')}
-  catch(err){$('.err').textContent=err.message}
+  catch(err){$('.err').textContent=t(err.message)}
  },'submit')
 }
 listen('#profile',()=>account())
 function events(){
  return [...state.attempts.filter(a=>a.finished).map(a=>({at:a.finished,item:readInfo(a.rid),tag:'Reading',result:a.score+' / 5',url:'read/'+a.id})),
- ...state.works.map(w=>({at:w.created,item:writeInfo(w.pid),tag:'Writing',result:w.words+' сл.',url:'review/'+w.pid+'/'+w.id}))].sort((a,b)=>b.at-a.at)
+ ...state.works.map(w=>({at:w.created,item:writeInfo(w.pid),tag:'Writing',result:t('{n} сл.',{n:w.words}),url:'review/'+w.pid+'/'+w.id}))].sort((a,b)=>b.at-a.at)
 }
 function bindGoal(){listen('#goal',()=>{
- pop('Цель на неделю',`<p>Один завершённый тест или одна проверенная версия текста считаются занятием.</p><form id="target"><label>Количество занятий<input type="number" name="goal" min="1" max="14" required value="${state.user.goal}"></label><button class="btn">Сохранить</button></form>`)
+ pop(t('Цель на неделю'),`<p>${t('Один завершённый тест или одна проверенная версия текста считаются занятием.')}</p><form id="target"><label>${t('Количество занятий')}<input type="number" name="goal" min="1" max="14" required value="${state.user.goal}"></label><button class="btn">${t('Сохранить')}</button></form>`)
  listen('#target',async e=>{await api('goal',{goal:Number(e.target.goal.value)});modal.close();load()},'submit')
 })}
 function history(logs){
- return logs.length?`<div class="card log">${logs.map(x=>button(`<span class="avatar ${x.tag}">${icon(x.tag==='Reading'?'book':'edit')}</span><div><strong>${x.item.title}</strong><small>${x.item.exam} · ${x.tag} · ${date(x.at)}</small></div><b>${x.result}</b>${icon('arrow')}`,x.url,'line')).join('')}</div>`:'<div class="card empty">Здесь появятся результаты завершённых занятий.</div>'
+ return logs.length?`<div class="card log">${logs.map(x=>button(`<span class="avatar ${x.tag}">${icon(x.tag==='Reading'?'book':'edit')}</span><div><strong>${nameOf(x.item)}</strong><small>${x.item.exam} · ${x.tag} · ${date(x.at)}</small></div><b>${x.result}</b>${icon('arrow')}`,x.url,'line')).join('')}</div>`:`<div class="card empty">${t('Здесь появятся результаты завершённых занятий.')}</div>`
 }
 function queue(){
  const all=(state.queue||[]).filter(x=>x.exam===exam),pending=all.filter(x=>x.due)
  if(!all.length)return ''
- return `<h2 class="sub">Повторение ошибок</h2>
- <p>Первая проверка через сутки, вторая — через три дня после успешной первой. Нужны два разных текста. Закрыто навыков: ${all.length-pending.length}.</p>
+ return `<h2 class="sub">${t('Повторение ошибок')}</h2>
+ <p>${t('Первая проверка через сутки, вторая — через три дня после успешной первой. Нужны два разных текста. Закрыто навыков: {n}.',{n:all.length-pending.length})}</p>
  <div class="stack">${pending.map(x=>{
- const due=x.due<=Date.now(),when=new Date(x.due).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
- return `<div class="row card resume"><div><b>${esc(x.name)}</b><small>${x.streak} из 2 · ${due?'Пора повторить':when}</small></div>${!x.next?'<small>Ждём новый пример</small>':due?button('Начать '+icon('arrow'),'start/'+x.next,'link'):button('Правило','library/'+(exam==='IELTS'?'facts':'context'),'link')}</div>`
+ const due=x.due<=Date.now(),when=new Date(x.due).toLocaleString(locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+ return `<div class="row card resume"><div><b>${esc(t(x.name))}</b><small>${t('{n} из 2',{n:x.streak})} · ${due?t('Пора повторить'):when}</small></div>${!x.next?`<small>${t('Ждём новый пример')}</small>`:due?button(t('Начать')+' '+icon('arrow'),'start/'+x.next,'link'):button(t('Правило'),'library/'+(exam==='IELTS'?'facts':'context'),'link')}</div>`
  }).join('')}</div>`
 }
 function progress(){
  const logs=events().filter(x=>x.item.exam===exam),rs=logs.filter(x=>x.tag==='Reading'),ws=logs.filter(x=>x.tag==='Writing')
  const pct=rs.length?Math.round(rs.reduce((s,x)=>s+parseInt(x.result),0)/rs.length*20)+'%':'—'
- main.innerHTML=title('Прогресс')+`<div class="three stats"><section class="card Reading"><h3>Точность Reading</h3><strong>${pct}</strong><small>Пройдено тестов · ${rs.length}</small></section><section class="card Writing"><h3>Версии Writing</h3><strong>${ws.length}</strong><small>Разных тем · ${new Set(ws.map(x=>x.item.id)).size}</small></section>${activity()}</div>
- <p class="muted">Цель общая для двух экзаменов. Точность включает повторные попытки. Пропуски считаются ошибками.</p>
- <h2 class="sub">Незавершённые задания</h2><div class="stack">${[...state.attempts.filter(a=>!a.finished&&readInfo(a.rid).exam===exam).map(a=>button(readInfo(a.rid).title+icon('arrow'),'read/'+a.id,'card row resume')),...state.drafts.filter(d=>writeInfo(d.pid).exam===exam).map(d=>button(writeInfo(d.pid).title+icon('arrow'),'write/'+d.pid,'card row resume'))].join('')||'<p>Нет незавершённых заданий.</p>'}</div>
- ${queue()}<h2 class="sub">История занятий</h2>${history(logs)}`
+ main.innerHTML=title(t('Прогресс'))+`<div class="three stats"><section class="card Reading"><h3>${t('Точность Reading')}</h3><strong>${pct}</strong><small>${t('Пройдено тестов · {n}',{n:rs.length})}</small></section><section class="card Writing"><h3>${t('Версии Writing')}</h3><strong>${ws.length}</strong><small>${t('Разных тем · {n}',{n:new Set(ws.map(x=>x.item.id)).size})}</small></section>${activity()}</div>
+ <p class="muted">${t('Цель общая для двух экзаменов. Точность включает повторные попытки. Пропуски считаются ошибками.')}</p>
+ <h2 class="sub">${t('Незавершённые задания')}</h2><div class="stack">${[...state.attempts.filter(a=>!a.finished&&readInfo(a.rid).exam===exam).map(a=>button(nameOf(readInfo(a.rid))+icon('arrow'),'read/'+a.id,'card row resume')),...state.drafts.filter(d=>writeInfo(d.pid).exam===exam).map(d=>button(nameOf(writeInfo(d.pid))+icon('arrow'),'write/'+d.pid,'card row resume'))].join('')||`<p>${t('Нет незавершённых заданий.')}</p>`}</div>
+ ${queue()}<h2 class="sub">${t('История занятий')}</h2>${history(logs)}`
  bindDays()
 }
 function start(id){
  const r=readInfo(id);setExam(r.exam)
  const active=inProgress(r)
  if(active){location.replace('#'+active);return}
- main.innerHTML=back()+`<section class="card intro"><span class="tag Reading">${examName(exam)} · Reading</span><h1>${r.title}</h1>
- <p>${exam==='IELTS'?'True — утверждение соответствует тексту. False — текст ему противоречит. Not Given — данных недостаточно.':'В каждом вопросе выберите один из четырёх вариантов. Опирайтесь только на текст.'}</p>
- <h3>5 вопросов · ${r.level}</h3>
- <label class="check"><input id="timed" type="checkbox" checked> Таймер на 10 минут</label>
- <p>После старта время идёт даже при закрытой вкладке. Когда оно истечёт, проверим сохранённые ответы. Снимите флажок для свободной тренировки.</p>
- <button class="btn" id="begin">Начать ${icon('arrow')}</button></section>`
+ main.innerHTML=back()+`<section class="card intro"><span class="tag Reading">${examName(exam)} · Reading</span><h1>${nameOf(r)}</h1>
+ <p>${exam==='IELTS'?t('True — утверждение соответствует тексту. False — текст ему противоречит. Not Given — данных недостаточно.'):t('В каждом вопросе выберите один из четырёх вариантов. Опирайтесь только на текст.')}</p>
+ <h3>${t('{n} вопросов',{n:5})} · ${r.level}</h3>
+ <label class="check"><input id="timed" type="checkbox" checked> ${t('Таймер на 10 минут')}</label>
+ <p>${t('После старта время идёт даже при закрытой вкладке. Когда оно истечёт, проверим сохранённые ответы. Снимите флажок для свободной тренировки.')}</p>
+ <button class="btn" id="begin">${t('Начать')} ${icon('arrow')}</button></section>`
  listen('#begin',async()=>{const a=await api('start',{rid:id,timed:$('#timed').checked});go('read/'+a.id)})
 }
 const cacheKey=id=>'luma-'+id
@@ -307,23 +324,23 @@ function reading(a){
    if(data.finished){if(JSON.stringify(data.answers)===JSON.stringify(a.answers))local(key,null);local(position,null);if(route!==serial)return;flush=null;modal.close();return load()}
    dirty=JSON.stringify(payload.answers)!==JSON.stringify(a.answers)||JSON.stringify(payload.marks)!==JSON.stringify(a.marks)
    local(key,dirty?{answers:a.answers,marks:a.marks,rev:a.rev}:null)
-   saved(dirty?'Сохранение…':'Сохранено')
+   saved(dirty?t('Сохранение…'):t('Сохранено'))
   })
   return pending
  }
  flush=()=>persist()
- main.innerHTML=back()+`<div class="row top"><h2>${x.title}</h2><div class="meta"><span id="saved">Сохранено</span> ${icon('time')}<b id="clock">Без таймера</b></div></div>
- <div class="mobileTabs"><button id="textTab">Текст</button><button id="qTab" class="active">Вопросы</button></div>
+ main.innerHTML=back()+`<div class="row top"><h2>${nameOf(x)}</h2><div class="meta"><span id="saved">${t('Сохранено')}</span> ${icon('time')}<b id="clock">${t('Без таймера')}</b></div></div>
+ <div class="mobileTabs"><button id="textTab">${t('Текст')}</button><button id="qTab" class="active">${t('Вопросы')}</button></div>
  <div class="split" id="split"><section class="card passage" lang="en"><h2>${x.heading}</h2>${x.body.split('\n\n').map(s=>'<p>'+s+'</p>').join('')}</section><section class="card questions"></section></div>`
  function paint(dir=0){
   local(position,current)
   const q=x.qs[current]
-  $('.questions').innerHTML=`<div class="numbers">${x.qs.map((_,i)=>`<button aria-label="Вопрос ${i+1}" class="${i===current?'current':a.answers[i]!==null?'answered':''}">${i+1}</button>`).join('')}</div>
+  $('.questions').innerHTML=`<div class="numbers">${x.qs.map((_,i)=>`<button aria-label="${t('Вопрос {n}',{n:i+1})}" class="${i===current?'current':a.answers[i]!==null?'answered':''}">${i+1}</button>`).join('')}</div>
   <div class="meter readProgress"><i style="width:${a.answers.filter(v=>v!==null).length*20}%"></i></div>
-  <small>Вопрос ${current+1} из 5 · ${exam==='IELTS'?'True / False / Not Given':'Выберите один ответ'}</small><h3 lang="en">${q.q}</h3>
+  <small>${t('Вопрос {n} из 5',{n:current+1})} · ${exam==='IELTS'?'True / False / Not Given':t('Выберите один ответ')}</small><h3 lang="en">${q.q}</h3>
   <div class="stack opts">${q.options.map((o,j)=>`<button lang="en" aria-pressed="${a.answers[current]===j}"><i></i>${o}</button>`).join('')}</div>
-  <div class="marks">${['Уверен','Сомневаюсь'].map((o,j)=>`<button aria-pressed="${a.marks[current]===!j}">${o}</button>`).join('')}</div>
-  <div class="row"><button class="round" id="prev" aria-label="Назад" ${current?'':'disabled'}>${icon('back')}</button><button id="next" class="btn">${current===4?'Завершить':'Далее'} ${icon('arrow')}</button></div>`
+  <div class="marks">${[t('Уверен'),t('Сомневаюсь')].map((o,j)=>`<button aria-pressed="${a.marks[current]===!j}">${o}</button>`).join('')}</div>
+  <div class="row"><button class="round" id="prev" aria-label="${t('Назад')}" ${current?'':'disabled'}>${icon('back')}</button><button id="next" class="btn">${current===4?t('Завершить'):t('Далее')} ${icon('arrow')}</button></div>`
   if(dir){
    enter($('.questions h3'),dir*14,0,0,220)
    enter($('.opts'),dir*18,0,25,240)
@@ -332,16 +349,16 @@ function reading(a){
   for(const [selector,field] of [['.opts','answers'],['.marks','marks']])document.querySelectorAll(selector+' button').forEach((el,i)=>el.onclick=()=>{
    const v=field==='marks'?!i:i
    a[field][current]=a[field][current]===v?null:v;dirty=true
-   local(key,{rev:a.rev,answers:a.answers,marks:a.marks});saved('Сохранение…')
+   local(key,{rev:a.rev,answers:a.answers,marks:a.marks});saved(t('Сохранение…'))
    el.parentElement.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',String(a[field][current]===(field==='marks'?!j:j))))
    $('.readProgress i').style.width=a.answers.filter(value=>value!==null).length*20+'%'
-   persist().catch(err=>{saved('Не отправлено');notice(err.message)})
+   persist().catch(err=>{saved(t('Не отправлено'));notice(err.message)})
   })
   listen('#prev',()=>{if(current>0)current--;paint(-1)})
   listen('#next',()=>{
    if(current<4){current++;paint(1);return}
    const blanks=a.answers.filter(v=>v===null).length
-   pop('Завершить тест?',`<p>${blanks?'Пропущено вопросов: '+blanks+'. Они будут учтены как ошибки.':'Все ответы выбраны. После сдачи изменить их нельзя.'}</p><button class="btn" id="confirm">Проверить ответы</button>`)
+   pop(t('Завершить тест?'),`<p>${blanks?t('Пропущено вопросов: {n}. Они будут учтены как ошибки.',{n:blanks}):t('Все ответы выбраны. После сдачи изменить их нельзя.')}</p><button class="btn" id="confirm">${t('Проверить ответы')}</button>`)
    listen('#confirm',async()=>{if(submitting)return;submitting=true;try{await persist(true)}finally{submitting=false}})
   })
  }
@@ -354,7 +371,7 @@ function reading(a){
    if(left===0&&!submitting){
     submitting=true;$('.questions').inert=true
     try{const after=await api('attempt',{id:a.id});if(after.finished&&route===serial){clearInterval(interval);modal.close();flush=null;await load()}}
-    catch{saved('Время вышло. Ожидаем связь…')}finally{submitting=false}
+    catch{saved(t('Время вышло. Ожидаем связь…'))}finally{submitting=false}
    }
   }
   interval=setInterval(tick,1000);tick()
@@ -365,18 +382,18 @@ function result(a){
  const next=readers().filter(r=>r.id!==a.rid).sort((p,q)=>state.attempts.filter(v=>v.rid===p.id).length-state.attempts.filter(v=>v.rid===q.id).length)[0]
  const priority=a.results.map((r,i)=>({i,...r,rank:r.correct?(a.marks[i]===false?2:3):a.marks[i]===true?0:1})).sort((l,r)=>l.rank-r.rank)
  const offline=local('r'+state.user.cacheId+'-'+a.id)
- main.innerHTML=back('К прогрессу','progress')+`<div class="card summary"><div><small>${examName(x.exam)} · Reading</small><h1>${x.title}</h1><p>В первую очередь показаны ошибки с отметкой «Уверен».</p></div><strong>${a.score} / 5</strong></div>
- ${offline&&JSON.stringify(offline.answers)!==JSON.stringify(a.answers)?'<p>Неотправленный черновик не учтён: '+offline.answers.map((v,i)=>esc(x.qs[i].options[v]||'—')).join(' · ')+'</p>':''}
- <div class="row sub"><h2>Разбор ответов</h2>${button('Разобрать правило','library/'+(exam==='IELTS'?'facts':'context'),'link')}</div><div class="stack">
- ${priority.map(({i,key,why,correct,quote})=>`<section class="card answer"><div class="row"><b class="${correct?'good':'bad'}">Вопрос ${i+1} · ${correct?'Верно':'Ошибка'}${a.marks[i]===true?' · Уверен':a.marks[i]===false?' · Сомневаюсь':''}</b>
- <button class="ico report" data-q="${i}" aria-label="Сообщить об ошибке" ${a.reported.includes(i)?'disabled':''}>${icon('flag')}</button></div>
- <h3>${x.qs[i].q}</h3><p>Ваш ответ — ${x.qs[i].options[a.answers[i]]||'пропуск'}${correct?'':' · Правильный ответ — <b>'+x.qs[i].options[key]+'</b>'}</p>
+ main.innerHTML=back(t('К прогрессу'),'progress')+`<div class="card summary"><div><small>${examName(x.exam)} · Reading</small><h1>${nameOf(x)}</h1><p>${t('В первую очередь показаны ошибки с отметкой «Уверен».')}</p></div><strong>${a.score} / 5</strong></div>
+ ${offline&&JSON.stringify(offline.answers)!==JSON.stringify(a.answers)?'<p>'+t('Неотправленный черновик не учтён: {a}',{a:offline.answers.map((v,i)=>esc(x.qs[i].options[v]||'—')).join(' · ')})+'</p>':''}
+ <div class="row sub"><h2>${t('Разбор ответов')}</h2>${button(t('Разобрать правило'),'library/'+(exam==='IELTS'?'facts':'context'),'link')}</div><div class="stack">
+ ${priority.map(({i,key,why,correct,quote})=>`<section class="card answer"><div class="row"><b class="${correct?'good':'bad'}">${t('Вопрос {n}',{n:i+1})} · ${correct?t('Верно'):t('Ошибка')}${a.marks[i]===true?' · '+t('Уверен'):a.marks[i]===false?' · '+t('Сомневаюсь'):''}</b>
+ <button class="ico report" data-q="${i}" aria-label="${t('Сообщить об ошибке')}" ${a.reported.includes(i)?'disabled':''}>${icon('flag')}</button></div>
+ <h3>${x.qs[i].q}</h3><p>${t('Ваш ответ — {a}',{a:x.qs[i].options[a.answers[i]]||t('пропуск')})}${correct?'':' · '+t('Правильный ответ — {a}',{a:'<b>'+x.qs[i].options[key]+'</b>'})}</p>
  ${quote?'<blockquote>'+quote+'</blockquote>':''}<p>${why}</p>
- <details><summary>Показать текст</summary><p class="pre">${quote?x.body.replace(quote,'<mark>'+quote+'</mark>'):x.body}</p></details></section>`).join('')}</div>
- <div class="row sub">${button('Повторить','start/'+x.id,'btn soft')}${button('Другой текст '+icon('arrow'),'start/'+next.id)}</div>`
+ <details><summary>${t('Показать текст')}</summary><p class="pre">${quote?x.body.replace(quote,'<mark>'+quote+'</mark>'):x.body}</p></details></section>`).join('')}</div>
+ <div class="row sub">${button(t('Повторить'),'start/'+x.id,'btn soft')}${button(t('Другой текст')+' '+icon('arrow'),'start/'+next.id)}</div>`
  document.querySelectorAll('.report').forEach(el=>el.onclick=()=>{
-  pop('Сообщить об ошибке','<form id="report"><label>В чём проблема?<textarea name="reason" maxlength="600" required></textarea></label><small>Запись останется в локальной базе для редактора.</small><button class="btn">Сохранить</button></form>')
-  listen('#report',async e=>{await api('report',{id:a.id,index:Number(el.dataset.q),reason:e.target.reason.value});el.disabled=true;modal.close();notice('Замечание сохранено')},'submit')
+  pop(t('Сообщить об ошибке'),`<form id="report"><label>${t('В чём проблема?')}<textarea name="reason" maxlength="600" required></textarea></label><small>${t('Запись останется в локальной базе для редактора.')}</small><button class="btn">${t('Сохранить')}</button></form>`)
+  listen('#report',async e=>{await api('report',{id:a.id,index:Number(el.dataset.q),reason:e.target.reason.value});el.disabled=true;modal.close();notice(t('Замечание сохранено'))},'submit')
  })
 }
 function highlight(source,issues){
@@ -391,7 +408,7 @@ function corrections(issues,editable){
  if(!issues.length)return ''
  return `<div class="edits">${issues.map((issue,i)=>`<div class="correction">
    <div><del>${esc(issue.original)}</del>${icon('arrow')}<ins>${esc(issue.replacement)}</ins></div>
-   <p>${esc(issue.reason)}</p>${editable?`<button class="link" data-fix="${i}">Исправить ${icon('check')}</button>`:''}</div>`).join('')}</div>`
+   <p>${esc(issue.reason)}</p>${editable?`<button class="link" data-fix="${i}">${t('Исправить')} ${icon('check')}</button>`:''}</div>`).join('')}</div>`
 }
 function writingClock(key,minutes){
  const control=$('#timer'),reset=$('#resetTimer')
@@ -401,9 +418,9 @@ function writingClock(key,minutes){
   if(!seconds&&timer.end){
    timer={remaining:0};local(key,timer)
    clearInterval(interval);interval=null
-   notice('Время вышло. Текст сохранится как черновик.')
+   notice(t('Время вышло. Текст сохранится как черновик.'))
   }
-  const label=timer.end?clock(seconds)+' · Пауза':!seconds?'Время вышло':seconds===minutes*60?'Запустить таймер · '+minutes+' мин':clock(seconds)+' · Продолжить'
+  const label=timer.end?clock(seconds)+' · '+t('Пауза'):!seconds?t('Время вышло'):seconds===minutes*60?t('Запустить таймер · {n} мин',{n:minutes}):clock(seconds)+' · '+t('Продолжить')
   control.innerHTML=icon('time')+label
   control.disabled=!seconds
   reset.hidden=!timer.end&&seconds===minutes*60
@@ -430,44 +447,44 @@ async function writing(pid,id){
  const last=versions[0],key='w-'+state.user.cacheId+'-'+pid,cache=local(key)
  if(view==='review'){
   const idx=id?versions.findIndex(v=>v.id===Number(id)):0,v=versions[idx],before=versions[idx+1]
-  if(!v)throw Error('Версия не найдена.')
+  if(!v)throw Error(t('Версия не найдена.'))
   const issues=findIssues(v.body)
-  const panel=(version,h)=>`<section class="card"><small>${h} · ${version.words} сл. · ${date(version.created)}</small><p class="pre" lang="en">${version===v?highlight(version.body,issues):esc(version.body)}</p></section>`
-  main.innerHTML=back('К прогрессу','progress')+`<div class="row top"><h2>${p.title}</h2>${button('Доработать '+icon('edit'),'write/'+pid+'/'+v.id)}</div>
-  <p>Версия ${versions.length-idx} · Локальная проверка по правилам. Она не оценивает смысл текста и не прогнозирует балл экзамена.</p>
-  <div class="${before?'split':''}">${before?panel(before,'Предыдущая версия'):''}${panel(v,'Выбранная версия')}</div>
-  ${issues.length?'<h2 class="sub">Проверьте эти места</h2>'+corrections(issues,false):''}
-  <h2 class="sub">Рекомендации</h2><div class="stack">${renderReview(v.feedback)}</div>
-  ${before?'<h2 class="sub">Изменения в проверке</h2><div class="card">'+v.feedback.map(f=>{const old=before.feedback.find(g=>g.title===f.title);return '<p>'+esc(f.title)+' — '+(!old?'новая проверка':old.status===f.status?'без смены статуса':f.status==='ok'?'замечание устранено':'стоит проверить')+'</p>'}).join('')+'</div>':''}
-  <div class="sub">${button('Другие темы','practice/write','link')}</div>`
+  const panel=(version,h)=>`<section class="card"><small>${h} · ${t('{n} сл.',{n:version.words})} · ${date(version.created)}</small><p class="pre" lang="en">${version===v?highlight(version.body,issues):esc(version.body)}</p></section>`
+  main.innerHTML=back(t('К прогрессу'),'progress')+`<div class="row top"><h2>${nameOf(p)}</h2>${button(t('Доработать')+' '+icon('edit'),'write/'+pid+'/'+v.id)}</div>
+  <p>${t('Версия {n} · Локальная проверка по правилам. Она не оценивает смысл текста и не прогнозирует балл экзамена.',{n:versions.length-idx})}</p>
+  <div class="${before?'split':''}">${before?panel(before,t('Предыдущая версия')):''}${panel(v,t('Выбранная версия'))}</div>
+  ${issues.length?`<h2 class="sub">${t('Проверьте эти места')}</h2>`+corrections(issues,false):''}
+  <h2 class="sub">${t('Рекомендации')}</h2><div class="stack">${renderReview(v.feedback)}</div>
+  ${before?`<h2 class="sub">${t('Изменения в проверке')}</h2><div class="card">`+v.feedback.map(f=>{const old=before.feedback.find(g=>g.title===f.title);return '<p>'+esc(f.title)+' — '+(!old?t('новая проверка'):old.status===f.status?t('без смены статуса'):f.status==='ok'?t('замечание устранено'):t('стоит проверить'))+'</p>'}).join('')+'</div>':''}
+  <div class="sub">${button(t('Другие темы'),'practice/write','link')}</div>`
   return
  }
  const prev=versions.find(v=>v.id===Number(id))
  const fresh=cache&&cache.at>(draft?.updated||last?.created||0)&&(!draft||cache.version===draft.updated)
  const content=fresh?cache.body:draft?.body??prev?.body??''
- main.innerHTML=back('К темам','practice/write')+`<div class="row top"><h2>${p.title}</h2><div class="timerBox"><button class="link" id="timer"></button><button id="resetTimer">Сбросить</button></div></div>
+ main.innerHTML=back(t('К темам'),'practice/write')+`<div class="row top"><h2>${nameOf(p)}</h2><div class="timerBox"><button class="link" id="timer"></button><button id="resetTimer">${t('Сбросить')}</button></div></div>
  <div class="split"><section class="card instruction"><span class="tag Writing">${examName(exam)} · ${label(p)}</span>
- <p class="pre" lang="en">${esc(p.prompt)}</p><details><summary>Как проверить себя</summary><ul>${p.checklist.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>
- ${last?'<p>'+button('Последний разбор','review/'+pid,'link')+'</p>':''}</section>
- <section class="card editor"><div class="row"><h3>Ваш ответ</h3><small id="saved"></small></div>
- <textarea lang="en" aria-label="Ваш ответ" maxlength="12000" id="body" placeholder="Start writing here…">${esc(content)}</textarea>
+ <p class="pre" lang="en">${esc(p.prompt)}</p><details><summary>${t('Как проверить себя')}</summary><ul>${p.checklist.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>
+ ${last?'<p>'+button(t('Последний разбор'),'review/'+pid,'link')+'</p>':''}</section>
+ <section class="card editor"><div class="row"><h3>${t('Ваш ответ')}</h3><small id="saved"></small></div>
+ <textarea lang="en" aria-label="${t('Ваш ответ')}" maxlength="12000" id="body" placeholder="Start writing here…">${esc(content)}</textarea>
  <div class="meter targetBar"><i></i></div>
- <div class="row"><b id="words"></b><button class="btn" id="submit">Проверить ${icon('arrow')}</button></div>
- <small>Подсказки по отдельным правилам английского. Смысл ответа и балл не оцениваются.</small>
+ <div class="row"><b id="words"></b><button class="btn" id="submit">${t('Проверить')} ${icon('arrow')}</button></div>
+ <small>${t('Подсказки по отдельным правилам английского. Смысл ответа и балл не оцениваются.')}</small>
  <div id="issues"></div></section></div>`
  const field=$('#body')
  let dirty=!!fresh||(!draft&&!!prev),wait,pending=Promise.resolve(),draftVersion=draft?.updated??null
  const timerKey='timer-'+key,changes=$('#issues')
- const count=()=>{
+ const recount=()=>{
   const words=countWords(field.value)
-  $('#words').textContent=words+(p.exam==='IELTS'?' / 250 слов':' сл.')
+  $('#words').textContent=p.exam==='IELTS'?t('{n} / 250 слов',{n:words}):t('{n} сл.',{n:words})
   $('.targetBar i').style.width=Math.min(100,words/(p.exam==='IELTS'?250:100)*100)+'%'
   const body=field.value,issues=findIssues(body)
-  changes.innerHTML=issues.length?`<h3>Можно исправить · ${issues.length}</h3>${corrections(issues,true)}`:''
+  changes.innerHTML=issues.length?`<h3>${t('Можно исправить · {n}',{n:issues.length})}</h3>${corrections(issues,true)}`:''
   changes.querySelectorAll('[data-fix]').forEach(el=>el.onclick=()=>{
    const it=issues[Number(el.dataset.fix)]
    const fixed=rewrite(body,[it])
-   if(fixed.length>field.maxLength){notice('Сначала сократите текст.');return}
+   if(fixed.length>field.maxLength){notice(t('Сначала сократите текст.'));return}
    const selection=it.start+it.replacement.length
    field.value=fixed
    field.focus()
@@ -475,7 +492,7 @@ async function writing(pid,id){
    field.dispatchEvent(new Event('input'))
    const undo=document.createElement('button')
    undo.className='link undo'
-   undo.textContent='Отменить исправление'
+   undo.textContent=t('Отменить исправление')
    undo.onclick=()=>{field.value=body;field.focus();field.dispatchEvent(new Event('input'))}
    changes.prepend(undo)
   })
@@ -488,16 +505,16 @@ async function writing(pid,id){
    const response=await api('draft',{pid,body,version:draftVersion})
    draftVersion=response.updated
    if(field.value!==body)local(key,{body:field.value,at:Date.now(),version:draftVersion})
-   if(field.value===body){dirty=false;local(key,null);saved('Сохранено')}
+   if(field.value===body){dirty=false;local(key,null);saved(t('Сохранено'))}
   })
   return pending
  }
  flush=save
- count();saved(fresh?'Восстановлено':draft?'Сохранено':'Черновик')
- if(prev&&draft&&prev.body!==draft.body)notice('Сохранённый черновик открыт вместо старой версии, чтобы не потерять правки.')
+ recount();saved(fresh?t('Восстановлено'):draft?t('Сохранено'):t('Черновик'))
+ if(prev&&draft&&prev.body!==draft.body)notice(t('Сохранённый черновик открыт вместо старой версии, чтобы не потерять правки.'))
  field.oninput=()=>{
-  count();dirty=true;local(key,{body:field.value,at:Date.now(),version:draftVersion});saved('Сохранение…')
-  clearTimeout(wait);wait=setTimeout(()=>save().catch(err=>{saved('Не отправлено');notice(err.message)}),450)
+  recount();dirty=true;local(key,{body:field.value,at:Date.now(),version:draftVersion});saved(t('Сохранение…'))
+  clearTimeout(wait);wait=setTimeout(()=>save().catch(err=>{saved(t('Не отправлено'));notice(err.message)}),450)
  }
  listen('#submit',async()=>{
   const el=$('#submit');el.disabled=true;field.readOnly=true
@@ -520,19 +537,19 @@ function library(id){
  }
  const memory='lessons-'+state.user.cacheId
  const passed=new Set(local(memory)||[])
- main.innerHTML=title('Материалы',false)+`<div class="row sub"><p>Откройте правило, разберите пример и проверьте себя.</p><b id="learned"></b></div>
- <div class="stack">${notes.map(([key,skill,t,a,q,z,dest])=>{
+ main.innerHTML=title(t('Материалы'),false)+`<div class="row sub"><p>${t('Откройте правило, разберите пример и проверьте себя.')}</p><b id="learned"></b></div>
+ <div class="stack">${notes.map(([key,skill,heading,a,q,z,dest])=>{
   const [question,options]=quizzes[key]
   return `<details class="card lesson" ${id===key?'open':''}>
-   <summary><span class="tag ${skill}">${skill}</span> ${t} <span class="studied" data-key="${key}"></span></summary>
+   <summary><span class="tag ${skill}">${skill}</span> ${t(heading)} <span class="studied" data-key="${key}"></span></summary>
    <p>${a}</p><blockquote>${q}</blockquote><p>${z}</p>
-   <section class="quiz" data-quiz="${key}"><h3>Проверьте себя</h3><p>${question}</p>
+   <section class="quiz" data-quiz="${key}"><h3>${t('Проверьте себя')}</h3><p>${question}</p>
     <div class="opts stack">${options.map((option,i)=>`<button aria-pressed="false" data-opt="${i}"><i></i>${option}</button>`).join('')}</div>
     <p role="status"></p>
-   </section>${button('Перейти к заданию '+icon('arrow'),dest,'link')}</details>`
+   </section>${button(t('Перейти к заданию')+' '+icon('arrow'),dest,'link')}</details>`
  }).join('')}</div>`
  function badges(){
-  $('#learned').textContent='Пройдено · '+passed.size+' / '+notes.length
+  $('#learned').textContent=t('Пройдено · {n} / {m}',{n:passed.size,m:notes.length})
   document.querySelectorAll('.studied').forEach(el=>el.innerHTML=passed.has(el.dataset.key)?icon('check'):'')
  }
  badges()
@@ -546,7 +563,7 @@ function library(id){
    buttons.forEach(o=>o.setAttribute('aria-pressed',String(b===o)))
    el.classList.toggle('miss',!ok)
    msg.className=ok?'good':'bad'
-   msg.textContent=ok?'Верно! '+explanation:'Попробуйте ещё раз. Сверьтесь с правилом выше.'
+   msg.textContent=ok?t('Верно!')+' '+explanation:t('Попробуйте ещё раз. Сверьтесь с правилом выше.')
    enter(msg,0,4,0,180)
    if(ok){passed.add(name);local(memory,[...passed]);badges()}
   })
@@ -557,6 +574,11 @@ function setExam(e){exam=localStorage.exam=e}
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-exam]')
  if(btn&&btn.dataset.exam!==exam){setExam(btn.dataset.exam);load('exam')}
+})
+listen('#lang',()=>{
+ localStorage.lang=setLang(getLang()==='en'?'ru':'en')
+ applyLang()
+ return load('lang')
 })
 let previous='',firstLoad=true
 async function load(reason){
@@ -598,12 +620,12 @@ async function load(reason){
   if(view==='practice')document.querySelectorAll('.catalogue').forEach((card,i)=>enter(card,0,8,i*34,260))
   if(different&&!firstLoad)main.focus({preventScroll:true})
   const h=main.querySelector('h1,h2')
-  document.title=(h?.textContent||'Подготовка к экзаменам')+' · Luma'
+  document.title=(h?.textContent||t('Подготовка к экзаменам'))+' · Luma'
   previous=location.hash
   firstLoad=false
  }catch(e){
   if(version!==serial)return
-  main.innerHTML='<div class="card intro"><h2>Не удалось открыть занятие</h2><p>'+esc(e.message)+'</p><button class="btn" id="retry">Повторить</button></div>'
+  main.innerHTML=`<div class="card intro"><h2>${t('Не удалось открыть занятие')}</h2><p>${esc(t(e.message))}</p><button class="btn" id="retry">${t('Повторить')}</button></div>`
   listen('#retry',()=>load())
  }finally{if(version===serial)main.removeAttribute('aria-busy')}
 }
