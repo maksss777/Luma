@@ -16,21 +16,34 @@ export function sentenceAnswer(prompt) {
   return prompt.chunks.join(' ') + prompt.punctuation
 }
 
-export function correctOrder(prompt, value) {
+function matchedSentence(prompt, value) {
   const answers = [sentenceAnswer(prompt), ...(prompt.alternatives || [])]
-  return answers.some(answer=>normalizeSentence(answer)===normalizeSentence(value))
+  const normalized = normalizeSentence(value)
+  return answers.find(answer=>normalizeSentence(answer)===normalized)
+}
+
+export function correctOrder(prompt, value) {
+  return Boolean(matchedSentence(prompt,value))
+}
+
+export function assembleSentence(prompt, order) {
+  const text = order.map(i=>prompt.chunks[i]).join(' ')
+  if (order.length!==prompt.chunks.length) return text
+  // The learner chooses word order. Capitalization and commas depend on it.
+  return matchedSentence(prompt,text) ?? text + prompt.punctuation
 }
 
 // Rebuild the board from a saved draft, including repeated words.
 export function placedChunks(prompt, value) {
   const used = []
-  let rest = value.replace(/[?.!]$/,'').trim()
+  const chunks = prompt.chunks.map(normalizeSentence)
+  let rest = normalizeSentence(value)
   while (rest) {
-    const index = prompt.chunks.findIndex((word,i)=>
+    const index = chunks.findIndex((word,i)=>
       !used.includes(i) && (rest===word || rest.startsWith(word+' ')))
     if (index<0) return []
     used.push(index)
-    rest=rest.slice(prompt.chunks[index].length).trimStart()
+    rest=rest.slice(chunks[index].length).trimStart()
   }
   return used
 }
@@ -71,7 +84,7 @@ export function sentenceBoard(root, field, prompt, translate) {
     for(const i of bank)tray.append(chip(i,false))
   }
   function changed() {
-    field.value=order.map(i=>prompt.chunks[i]).join(' ') + (order.length===bank.length?prompt.punctuation:'')
+    field.value=assembleSentence(prompt,order)
     field.dispatchEvent(new Event('input'))
     refresh()
   }

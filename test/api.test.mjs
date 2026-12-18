@@ -121,6 +121,17 @@ test('Writing: черновик, изоляция, повторная отпра
   assert.equal((await b('writing',{pid})).versions.length,0)
  }
 })
+test('Build a Sentence: все допустимые варианты можно отправить и открыть повторно',async t=>{
+ const {a}=await open(t)
+ for(const {id:pid,alternatives=[]} of prompts){
+  for(const body of alternatives){
+   await a('submit',{pid,body})
+   const {versions}=await a('writing',{pid})
+   assert.equal(versions[0].body,body,pid)
+   assert.equal(versions[0].feedback[0].status,'ok',pid)
+  }
+ }
+})
 test('Повторы через 1 и 3 дня, другой текст, возврат при ошибке',()=>{
  const one=86400000
  const done=(i,days,miss=false)=>{const r=readings[i],values=r.qs.map(q=>q.key);if(miss)values[0]=null;return {rid:r.id,finished:days*one,answers:JSON.stringify(values)}}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { prompts, countWords, review, renderReview } from '../public/writing.mjs';
 
 import {renderVisual, task1} from '../public/task1.mjs'
-import {sentenceAnswer, correctOrder, placedChunks} from '../public/writing-formats.mjs'
+import {sentenceAnswer, correctOrder, placedChunks, assembleSentence} from '../public/writing-formats.mjs'
 
 const ielts = prompts.find((p) => p.id === 'ielts-remote-work');
 const toefl = prompts.find((p) => p.id === 'toefl-club-schedule');
@@ -94,7 +94,13 @@ test('50 reports with visuals, 50 essays and all three TOEFL formats across six 
     assert.equal(review(answer,p)[0].status,'ok')
     assert.equal(correctOrder(p,[...p.chunks].reverse().join(' ')),false)
     assert.equal(placedChunks(p,answer).length,p.chunks.length)
-    for(const alt of p.alternatives||[])assert.equal(correctOrder(p,alt),true)
+    for(const text of [answer,...(p.alternatives||[])]){
+      assert.equal(correctOrder(p,text),true)
+      const order=placedChunks(p,text)
+      assert.equal(new Set(order).size,p.chunks.length,p.id)
+      assert.equal(assembleSentence(p,order),text,p.id)
+      assert.deepEqual(placedChunks(p,text+' extra'),[])
+    }
   }
 })
 
