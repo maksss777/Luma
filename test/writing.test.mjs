@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prompts, countWords, review, renderReview } from '../public/writing.mjs';
 
+import {renderVisual, task1} from '../public/task1.mjs'
+import {sentenceAnswer, correctOrder, placedChunks} from '../public/writing-formats.mjs'
+
 const ielts = prompts.find((p) => p.id === 'ielts-remote-work');
 const toefl = prompts.find((p) => p.id === 'toefl-club-schedule');
 
@@ -28,10 +31,10 @@ Thank you for considering my suggestion.
 Best regards,
 Anna`;
 
-test('prompts: 12 заданий, по 6 на экзамен, корректная форма', () => {
-  assert.equal(prompts.length, 12);
-  assert.equal(prompts.filter((p) => p.exam === 'IELTS').length, 6);
-  assert.equal(prompts.filter((p) => p.exam === 'TOEFL').length, 6);
+test('prompts: 200 заданий, по 100 на экзамен, корректная форма', () => {
+  assert.equal(prompts.length, 200);
+  assert.equal(prompts.filter((p) => p.exam === 'IELTS').length, 100);
+  assert.equal(prompts.filter((p) => p.exam === 'TOEFL').length, 100);
   const original = [
     'ielts-remote-work', 'ielts-museum-fees', 'ielts-teen-jobs',
     'toefl-club-schedule', 'toefl-library-laptop', 'toefl-volunteer-event',
@@ -53,11 +56,11 @@ test('prompts: 12 заданий, по 6 на экзамен, корректна
 });
 
 test('prompts: TOEFL — письмо с тремя целями, IELTS — 250 слов', () => {
-  for (const p of prompts.filter((x) => x.exam === 'TOEFL')) {
+  for (const p of prompts.filter((x) => x.kind === 'email')) {
     assert.match(p.prompt, /Write an email/);
     assert.equal(p.prompt.split('\n').filter((l) => /^\s*-\s+/.test(l)).length, 3);
   }
-  for (const p of prompts.filter((x) => x.exam === 'IELTS')) {
+  for (const p of prompts.filter((x) => x.kind === 'essay')) {
     assert.match(p.prompt, /at least 250 words/);
   }
 });
@@ -66,11 +69,34 @@ test('prompts: у каждой темы есть ключевые слова, и
   const offTopic = 'My cat sleeps on the sofa all afternoon, and my grandmother knits warm socks in winter.';
   const taskItem = (items) => items.find((i) => /Соответствие заданию|Пункты задания/.test(i.title));
   const offTopicRe = /почти нет слов из темы|мало слов из ситуации/;
-  for (const p of prompts) {
+  for (const p of prompts.filter(p=>['essay','email'].includes(p.kind))) {
     assert.match(taskItem(review(offTopic, p)).message, offTopicRe, `нет ключевых слов для ${p.id}`);
     assert.doesNotMatch(taskItem(review(p.prompt, p)).message, offTopicRe, `ключевые слова не подходят к ${p.id}`);
   }
 });
+
+test('50 reports with visuals, 50 essays and all three TOEFL formats across six levels',()=>{
+  for(const [kind,size] of Object.entries({report:50,essay:50,sentence:34,email:33,discussion:33})){
+    const group=prompts.filter(p=>p.kind===kind)
+    assert.equal(group.length,size,kind)
+    assert.equal(new Set(group.map(p=>p.prompt)).size,size,kind)
+    assert.deepEqual([...new Set(group.map(p=>p.level))].sort(),['A1','A2','B1','B2','C1','C2'])
+  }
+  for(const p of task1){
+    assert.match(p.prompt,/150 words/i)
+    assert.ok(renderVisual(p).length>100,p.id)
+    assert.doesNotMatch(renderVisual(p),/undefined|NaN|Infinity/,p.id)
+    assert.equal(review('Overall, figures increased by 25%.',p)[0].status,'tip')
+  }
+  for(const p of prompts.filter(x=>x.kind==='sentence')){
+    const answer=sentenceAnswer(p)
+    assert.equal(correctOrder(p,answer),true)
+    assert.equal(review(answer,p)[0].status,'ok')
+    assert.equal(correctOrder(p,[...p.chunks].reverse().join(' ')),false)
+    assert.equal(placedChunks(p,answer).length,p.chunks.length)
+    for(const alt of p.alternatives||[])assert.equal(correctOrder(p,alt),true)
+  }
+})
 
 test('countWords', () => {
   assert.equal(countWords(''), 0);
@@ -99,7 +125,8 @@ function assertShape(items) {
 test('review: пустой текст даёт подсказки для старта', () => {
   for (const p of prompts) {
     const items = review('', p);
-    assertShape(items);
+    if(p.kind==='sentence')assert.equal(items.length,1)
+    else assertShape(items);
     assert.ok(items.every((i) => i.status === 'tip'));
   }
   assertShape(review(null, ielts));

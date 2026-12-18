@@ -1,8 +1,8 @@
-// Luma — модуль Writing.
-// Локальные эвристики для черновиков IELTS Academic Task 2 и TOEFL iBT Write an Email.
-// Никаких баллов и никакого ИИ: только простые проверки текста.
+import { writingBank } from './writing-bank.mjs'
+import { task1 } from './task1.mjs'
+import { reviewSpecial } from './writing-formats.mjs'
 
-export const prompts = [
+const originals = [
   {
     id: 'ielts-remote-work',
     exam: 'IELTS',
@@ -215,6 +215,30 @@ export const prompts = [
   },
 ];
 
+// Keep the original IDs and order for bookmarks, drafts and submitted versions.
+const originalMeta = [
+  ['B2','Discussion (both views + opinion)'],
+  ['C1','Advantages outweigh disadvantages?'],
+  ['B1','Hybrid question (causes + opinion)'],
+  ['A2','Semi-formal email'],
+  ['B1','Formal email'],
+  ['A1','Semi-formal email'],
+  ['A2','Opinion (agree or disagree)'],
+  ['B1','Problems and solutions'],
+  ['C2','Positive or negative development'],
+  ['B2','Formal email'],
+  ['C1','Semi-formal email'],
+  ['A2','Informal email']
+]
+export const prompts = [
+  ...originals.map((p,index)=>({
+    ...p, kind:p.exam==='IELTS'?'essay':'email',
+    level:originalMeta[index][0], format:originalMeta[index][1]
+  })),
+  ...task1,
+  ...writingBank
+]
+
 // Ключевые слова по темам: помогают понять, не ушёл ли текст от задания.
 const TOPIC_WORDS = {
   'ielts-remote-work': ['remote', 'home', 'city', 'cities', 'urban', 'office', 'work', 'economy', 'economic', 'commute'],
@@ -335,7 +359,7 @@ function checkLinkers(lowerText, words, isIelts) {
 }
 
 function checkTask(text, lowerText, promptObject, isIelts) {
-  const topic = TOPIC_WORDS[promptObject && promptObject.id] || [];
+  const topic = TOPIC_WORDS[promptObject && promptObject.id] || promptObject?.keywords || [];
   const wordSet = new Set(lowerWords(text));
   const hits = topic.filter((w) => wordSet.has(w) || containsPhrase(lowerText, w));
 
@@ -348,6 +372,9 @@ function checkTask(text, lowerText, promptObject, isIelts) {
     }
     if (promptObject?.id === 'ielts-food-waste') {
       return item('Соответствие заданию', 'Попробуйте связать каждую причину с решением. Например, объясните, как изменение размера порций уменьшит количество остатков.', true);
+    }
+    if (/^(Problems|Causes|Two-part|Advantages and)/.test(promptObject?.format)) {
+      return item('Соответствие заданию', 'Сопоставьте причины и последствия, проверьте, что раскрыты обе части задания.', hits.length >= 2);
     }
     if (!opinion) {
       return item('Соответствие заданию', 'Не найдено привычное выражение позиции вроде «In my view». Если вы выразили мнение иначе, проверьте, понятно ли оно читателю.', false);
@@ -420,6 +447,10 @@ export function review(text, promptObject) {
   const source = typeof text === 'string' ? text.replace(/\r\n?/g, '\n') : '';
   const isIelts = !promptObject || promptObject.exam !== 'TOEFL';
   const words = countWords(source);
+
+  if (['report','discussion','sentence'].includes(promptObject?.kind)) {
+    return reviewSpecial(source, promptObject, words);
+  }
 
   if (words === 0) {
     return [

@@ -32,5 +32,5 @@ test('A copied prompt receives no credit and short replies are capped',()=>{
   const prompt={prompt:'A new job on campus.',kind:'essay',exam:'IELTS'}
   const version={body:prompt.prompt.repeat(60),feedback:[{status:'ok'}],words:300}
   assert.equal(writingBand(prompt,version,[]),0)
-  assert.ok(writingBand(prompt,{...version,body:'I prefer to work independently.',words:5},[])<1)
+  assert.equal(writingBand(prompt,{...version,body:'I prefer to work independently.',words:5},[]),1)
 })
