@@ -263,7 +263,7 @@ function account(signup=false){
 }
 listen('#profile',()=>account())
 function events(){
- return [...state.attempts.filter(a=>a.finished).map(a=>({at:a.finished,item:readInfo(a.rid),tag:'Reading',result:a.score+' / 5',url:'read/'+a.id})),
+ return [...state.attempts.filter(a=>a.finished).map(a=>({at:a.finished,item:readInfo(a.rid),tag:'Reading',result:a.score+' / 5 · '+readingBand(readInfo(a.rid).exam,a.score,5).toFixed(1)+' / '+maximum(readInfo(a.rid).exam),url:'read/'+a.id})),
  ...state.works.map(w=>({at:w.created,item:writeInfo(w.pid),tag:'Writing',result:t('{n} сл.',{n:w.words}),url:'review/'+w.pid+'/'+w.id}))].sort((a,b)=>b.at-a.at)
 }
 function bindGoal(){listen('#goal',()=>{
@@ -297,7 +297,8 @@ function start(id){
  const active=inProgress(r)
  if(active){location.replace('#'+active);return}
  main.innerHTML=back()+`<section class="card intro"><span class="tag Reading">${examName(exam)} · Reading</span><h1>${nameOf(r)}</h1>
- <p>${exam==='IELTS'?t('True — утверждение соответствует тексту. False — текст ему противоречит. Not Given — данных недостаточно.'):t('В каждом вопросе выберите один из четырёх вариантов. Опирайтесь только на текст.')}</p>
+ <p>${r.types.map(esc).join(' · ')}</p>
+ <p>${t('Опирайтесь на текст. Следуйте инструкции каждого вопроса и соблюдайте ограничение по числу слов.')}</p>
  <h3>${t('{n} вопросов',{n:5})} · ${r.level}</h3>
  <label class="check"><input id="timed" type="checkbox" checked> ${t('Таймер на 10 минут')}</label>
  <p>${t('После старта время идёт даже при закрытой вкладке. Когда оно истечёт, проверим сохранённые ответы. Снимите флажок для свободной тренировки.')}</p>
@@ -308,6 +309,33 @@ const cacheKey=id=>'luma-'+id
 function local(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(cacheKey(k)));if(v===null)localStorage.removeItem(cacheKey(k));else localStorage.setItem(cacheKey(k),JSON.stringify(v))}catch{return null}}
 async function sync(){if(flush)await flush()}
 const saved=t=>{if($('#saved'))$('#saved').textContent=t}
+function responseText(question, value) {
+ if (value == null) return t('пропуск')
+ if (!question.options) return esc(value)
+ const indices = Array.isArray(value) ? value : [value]
+ return indices.map(i=>esc(question.options[i])).join(' · ')
+}
+
+function questionFigure(q,id) {
+ if (!q.labels) return ''
+ const rows=q.labels.map((text,i)=>{
+  const active=i===q.active?' class="focus"':''
+  if(q.layout==='table')return `<tr${active}><th>${esc(text.split(' • ')[0])}</th><td>___</td></tr>`
+  if(q.layout==='summary')return `<span${active}>${esc(text)}</span>`
+  return `<li${active}><b>${i+1}</b> ${esc(text)} <span>___</span></li>`
+ }).join(' ')
+ if(q.layout==='table')return `<table lang="en" class="clues"><tbody>${rows}</tbody></table>`
+ if(q.layout==='summary')return `<p lang="en" class="clues">${rows}</p>`
+ if(q.layout==='diagram')return `<div class="diagramLayout">${diagram(id,q.active)}<ol lang="en" class="clues diagram">${rows}</ol></div>`
+ return `<ol lang="en" class="clues ${q.layout}">${rows}</ol>`
+}
+
+function answerFields(q,value) {
+ if(!q.options)return `<div class="opts"><input id="entry" lang="en" aria-label="${t('Впишите ответ')}" placeholder="${t('Впишите ответ')}" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(value)}"></div>`
+ const selected = q.limit ? value||[] : [value]
+ return `<div class="stack opts">${q.options.map((o,j)=>`<button lang="en" aria-pressed="${selected.includes(j)}"><i></i>${esc(o)}</button>`).join('')}</div>`
+}
+
 function reading(a){
  const x=a.exercise;setExam(x.exam)
  const key='r'+state.user.cacheId+'-'+a.id,cache=local(key)
@@ -331,14 +359,15 @@ function reading(a){
  flush=()=>persist()
  main.innerHTML=back()+`<div class="row top"><h2>${nameOf(x)}</h2><div class="meta"><span id="saved">${t('Сохранено')}</span> ${icon('time')}<b id="clock">${t('Без таймера')}</b></div></div>
  <div class="mobileTabs"><button id="textTab">${t('Текст')}</button><button id="qTab" class="active">${t('Вопросы')}</button></div>
- <div class="split" id="split"><section class="card passage" lang="en"><h2>${x.heading}</h2>${x.body.split('\n\n').map(s=>'<p>'+s+'</p>').join('')}</section><section class="card questions"></section></div>`
+ <div class="split" id="split"><section class="card passage" lang="en"><h2>${esc(x.heading)}</h2>${x.body.split('\n\n').map(s=>'<p>'+esc(s)+'</p>').join('')}</section><section class="card questions"></section></div>`
  function paint(dir=0){
   local(position,current)
   const q=x.qs[current]
   $('.questions').innerHTML=`<div class="numbers">${x.qs.map((_,i)=>`<button aria-label="${t('Вопрос {n}',{n:i+1})}" class="${i===current?'current':a.answers[i]!==null?'answered':''}">${i+1}</button>`).join('')}</div>
   <div class="meter readProgress"><i style="width:${a.answers.filter(v=>v!==null).length*20}%"></i></div>
-  <small>${t('Вопрос {n} из 5',{n:current+1})} · ${exam==='IELTS'?'True / False / Not Given':t('Выберите один ответ')}</small><h3 lang="en">${q.q}</h3>
-  <div class="stack opts">${q.options.map((o,j)=>`<button lang="en" aria-pressed="${a.answers[current]===j}"><i></i>${o}</button>`).join('')}</div>
+  <small>${t('Вопрос {n} из 5',{n:current+1})} · ${esc(q.type || x.format)}</small>
+  <h3 lang="en">${esc(q.q)}</h3>${questionFigure(q,x.id)}
+  ${answerFields(q,a.answers[current])}
   <div class="marks">${[t('Уверен'),t('Сомневаюсь')].map((o,j)=>`<button aria-pressed="${a.marks[current]===!j}">${o}</button>`).join('')}</div>
   <div class="row"><button class="round" id="prev" aria-label="${t('Назад')}" ${current?'':'disabled'}>${icon('back')}</button><button id="next" class="btn">${current===4?t('Завершить'):t('Далее')} ${icon('arrow')}</button></div>`
   if(dir){
@@ -346,13 +375,29 @@ function reading(a){
    enter($('.opts'),dir*18,0,25,240)
   }
   document.querySelectorAll('.numbers button').forEach((el,i)=>el.onclick=()=>{const dir=Math.sign(i-current);current=i;paint(dir)})
-  for(const [selector,field] of [['.opts','answers'],['.marks','marks']])document.querySelectorAll(selector+' button').forEach((el,i)=>el.onclick=()=>{
-   const v=field==='marks'?!i:i
-   a[field][current]=a[field][current]===v?null:v;dirty=true
-   local(key,{rev:a.rev,answers:a.answers,marks:a.marks});saved(t('Сохранение…'))
-   el.parentElement.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',String(a[field][current]===(field==='marks'?!j:j))))
-   $('.readProgress i').style.width=a.answers.filter(value=>value!==null).length*20+'%'
+  function record(field,value){
+   a[field][current]=value
+   dirty=true
+   local(key,{rev:a.rev,answers:a.answers,marks:a.marks})
+   saved(t('Сохранение…'))
+   $('.readProgress i').style.width=a.answers.filter(v=>v!==null).length*20+'%'
    persist().catch(err=>{saved(t('Не отправлено'));notice(err.message)})
+  }
+  if($('#entry'))$('#entry').oninput=e=>record('answers',e.target.value.trim()?e.target.value:null)
+  document.querySelectorAll('.opts button').forEach((el,i)=>el.onclick=()=>{
+   const old=a.answers[current]
+   if(q.limit){
+    const selected=new Set(old)
+    if(!selected.delete(i))selected.add(i)
+    if(selected.size>q.limit)return notice(t('Выберите до {n} вариантов',{n:q.limit}))
+    record('answers',selected.size?[...selected]:null)
+   }else record('answers',old===i?null:i)
+   const value=a.answers[current]
+   el.parentElement.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',String(q.limit?!!value?.includes(j):value===j)))
+  })
+  document.querySelectorAll('.marks button').forEach((el,i)=>el.onclick=()=>{
+   record('marks',a.marks[current]===!i?null:!i)
+   el.parentElement.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',String(a.marks[current]===!j)))
   })
   listen('#prev',()=>{if(current>0)current--;paint(-1)})
   listen('#next',()=>{
@@ -377,19 +422,38 @@ function reading(a){
   interval=setInterval(tick,1000);tick()
  }
 }
+function bandLabel(exam,score) {
+ return exam+' '+score.toFixed(1)+' / '+maximum(exam)
+}
+
+function readingEstimate(a) {
+ const {level,exam}=a.exercise
+ const recent=recentReading(state.catalog,state.attempts,exam,level)
+ const scale=exam==='IELTS'
+  ?t('Доля верных ответов пересчитана на 40 вопросов по приблизительным порогам IELTS Academic.')
+  :t('Доля верных ответов переведена на шкалу 1–6 линейно. Экзамен ETS учитывает адаптивную сложность.')
+ return `<section class="estimate card">
+  <div><small>${t('Тренировочная оценка')} · ${level}</small>
+  <b>${bandLabel(exam,readingBand(exam,a.score,a.answers.length))}</b></div>
+  ${recent?.total>5?`<div><small>${t('Последние тексты уровня {level}',{level})} · ${recent.correct} / ${recent.total}</small><b>${bandLabel(exam,recent.band)}</b></div>`:''}
+  <details><summary>${t('Как рассчитан балл')}</summary>
+  <p>${scale} ${t('Это ориентир для тренировки. Сводный балл учитывает последние попытки по 2–8 разным текстам этого уровня.')}</p></details></section>`
+}
+
 function result(a){
  const x=a.exercise
- const next=readers().filter(r=>r.id!==a.rid).sort((p,q)=>state.attempts.filter(v=>v.rid===p.id).length-state.attempts.filter(v=>v.rid===q.id).length)[0]
+ const next=readers().filter(r=>r.id!==a.rid&&r.level===x.level).sort((p,q)=>state.attempts.filter(v=>v.rid===p.id).length-state.attempts.filter(v=>v.rid===q.id).length)[0]
  const priority=a.results.map((r,i)=>({i,...r,rank:r.correct?(a.marks[i]===false?2:3):a.marks[i]===true?0:1})).sort((l,r)=>l.rank-r.rank)
  const offline=local('r'+state.user.cacheId+'-'+a.id)
  main.innerHTML=back(t('К прогрессу'),'progress')+`<div class="card summary"><div><small>${examName(x.exam)} · Reading</small><h1>${nameOf(x)}</h1><p>${t('В первую очередь показаны ошибки с отметкой «Уверен».')}</p></div><strong>${a.score} / 5</strong></div>
- ${offline&&JSON.stringify(offline.answers)!==JSON.stringify(a.answers)?'<p>'+t('Неотправленный черновик не учтён: {a}',{a:offline.answers.map((v,i)=>esc(x.qs[i].options[v]||'—')).join(' · ')})+'</p>':''}
+ ${readingEstimate(a)}
+ ${offline&&JSON.stringify(offline.answers)!==JSON.stringify(a.answers)?'<p>'+t('Неотправленный черновик не учтён: {a}',{a:offline.answers.map((v,i)=>responseText(x.qs[i],v)).join(' · ')})+'</p>':''}
  <div class="row sub"><h2>${t('Разбор ответов')}</h2>${button(t('Разобрать правило'),'library/'+(exam==='IELTS'?'facts':'context'),'link')}</div><div class="stack">
- ${priority.map(({i,key,why,correct,quote})=>`<section class="card answer"><div class="row"><b class="${correct?'good':'bad'}">${t('Вопрос {n}',{n:i+1})} · ${correct?t('Верно'):t('Ошибка')}${a.marks[i]===true?' · '+t('Уверен'):a.marks[i]===false?' · '+t('Сомневаюсь'):''}</b>
+ ${priority.map(({i,key,why,whyEn,correct,quote})=>`<section class="card answer"><div class="row"><b class="${correct?'good':'bad'}">${t('Вопрос {n}',{n:i+1})} · ${correct?t('Верно'):t('Ошибка')}${a.marks[i]===true?' · '+t('Уверен'):a.marks[i]===false?' · '+t('Сомневаюсь'):''}</b>
  <button class="ico report" data-q="${i}" aria-label="${t('Сообщить об ошибке')}" ${a.reported.includes(i)?'disabled':''}>${icon('flag')}</button></div>
- <h3>${x.qs[i].q}</h3><p>${t('Ваш ответ — {a}',{a:x.qs[i].options[a.answers[i]]||t('пропуск')})}${correct?'':' · '+t('Правильный ответ — {a}',{a:'<b>'+x.qs[i].options[key]+'</b>'})}</p>
- ${quote?'<blockquote>'+quote+'</blockquote>':''}<p>${t(why)}</p>
- <details><summary>${t('Показать текст')}</summary><p class="pre">${quote?x.body.replace(quote,'<mark>'+quote+'</mark>'):x.body}</p></details></section>`).join('')}</div>
+ <h3 lang="en">${esc(x.qs[i].q)}</h3>${questionFigure(x.qs[i],x.id)}<p>${t('Ваш ответ — {a}',{a:responseText(x.qs[i],a.answers[i])})}${correct?'':' · '+t('Правильный ответ — {a}',{a:'<b>'+responseText(x.qs[i],key)+'</b>'})}</p>
+ ${quote?'<blockquote>'+esc(quote)+'</blockquote>':''}<p>${esc(getLang()==='en'&&whyEn?whyEn:t(why))}</p>
+ <details><summary>${t('Показать текст')}</summary><p class="pre">${quote?esc(x.body).replace(esc(quote),()=>'<mark>'+esc(quote)+'</mark>'):esc(x.body)}</p></details></section>`).join('')}</div>
  <div class="row sub">${button(t('Повторить'),'start/'+x.id,'btn soft')}${button(t('Другой текст')+' '+icon('arrow'),'start/'+next.id)}</div>`
  document.querySelectorAll('.report').forEach(el=>el.onclick=()=>{
   pop(t('Сообщить об ошибке'),`<form id="report"><label>${t('В чём проблема?')}<textarea name="reason" maxlength="600" required></textarea></label><small>${t('Запись останется в локальной базе для редактора.')}</small><button class="btn">${t('Сохранить')}</button></form>`)
@@ -632,3 +696,5 @@ async function load(reason){
 window.addEventListener('hashchange',load)
 window.addEventListener('online',()=>sync().catch(err=>notice(err.message)))
 load()
+import {diagram} from './diagrams.mjs'
+import {readingBand,recentReading,maximum,writingBand} from './scores.mjs'

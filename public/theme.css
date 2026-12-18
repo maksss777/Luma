@@ -402,3 +402,30 @@ button:not(:disabled):active,.btn:active{transform:scale(.97)}
  .hero:before{background-position:87% bottom}
  .skill{padding-inline:12px}
 }
+
+.estimate{display:flex;flex-wrap:wrap;align-items:center;gap:16px 40px;margin:16px 0}
+.estimate b{display:block;font-size:23px;margin-top:6px;color:var(--green)}
+.estimate details{flex:1 1 220px}
+.estimate summary{cursor:pointer}
+.clues{padding:0;margin:14px 0;line-height:1.5;width:100%;border-collapse:collapse}
+.clues li,.clues th,.clues td,.clues span.focus{padding:6px 10px;background:#f1f7fb;border-radius:6px}
+.clues li{display:flex;align-items:center;gap:10px;position:relative;margin:4px 0}
+.clues li span{margin-left:auto}
+.clues .focus,.clues .focus>*{background:#d9f2f0;color:#10594d}
+.clues.flow li+li{margin-top:18px}
+.clues.flow li+li:before{content:'↓';position:absolute;top:-20px;left:12px}
+.diagramLayout{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.diagramLayout svg{margin:auto}
+.diagramLayout ol{flex:1 1 180px}
+.clues.diagram li{border-left:6px solid #76a7cc}
+.clues.diagram li:nth-child(even){border-color:#36aea1}
+.clues th,.clues td{text-align:left;border:1px solid white}
+.clues th{width:68%}
+.opts input{font-size:18px}
+.questions .opts button{overflow-wrap:anywhere}
+.split>.card{min-width:0}
+@media(max-width:680px){
+ .estimate{align-items:flex-start;flex-direction:column;gap:12px}
+ .estimate details{flex:auto}
+ .questions .opts button{padding:12px}
+}

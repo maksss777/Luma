@@ -1,7 +1,13 @@
 // Original mini-practice sets. Keys and rationales stay server-side until submission.
+import { comparisons } from './ielts-comparisons.mjs'
+import { completions } from './ielts-completion.mjs'
+import { argumentsReading } from './ielts-arguments.mjs'
+import { wordReadings } from './toefl-words.mjs'
+import { toeflReading } from './toefl-reading.mjs'
+
 const ielts=['True','False','Not Given']
 const set=(id,exam,title,topic,level,heading,body,qs)=>({id,exam,title,topic,level,heading,body,qs:qs.map(([q,key,why,quote,options])=>({q,key,why,quote,options:options||ielts}))})
-export const readings=[
+const originals=[
 set('lakes','IELTS','Жизнь горных озёр','Природа','B1','Life in mountain lakes',`For years, a small lake high in the mountains seemed almost empty to visitors. Its water was remarkably clear, and even on warm afternoons few insects could be seen above the surface. A group of students decided to find out what was living beneath it.
 
 The team collected water from three different depths. They returned to the same points every two weeks from June to September. In earlier surveys, researchers had taken samples only at the surface. The students brought a portable microscope so they could examine the samples before the journey down the mountain.
@@ -65,10 +71,44 @@ The researchers wanted to know how much each process contributed. In a follow-up
 ['What does “bare” refer to?',0,'Вторую крышу противопоставляют засаженной.','while the other remained bare',['Without the garden','Newly built','Poorly maintained','Painted green']],
 ['What was the purpose of the screen?',2,'Экран отделяет влияние тени от испарения.','investigate the effect of shade separately',['To block rain','To protect sensors','To isolate the effect of shade','To increase soil moisture']]])
 ]
-export function exercise(r){
- const {qs,...rest}=r
- return {...rest,qs:qs.map(({q,options})=>({q,options}))}
+export const readings = [
+  ...originals.map(r => ({
+    ...r, format: r.exam === 'IELTS' ? 'True / False / Not Given' : 'Read an Academic Passage'
+  })),
+  ...completions, ...comparisons, ...argumentsReading, ...wordReadings, ...toeflReading
+]
+
+export function exercise(r) {
+  const { qs, ...rest } = r
+  return {...rest, qs: qs.map(({q,options,type,key,layout,labels,active}) => ({
+    q, options, type, layout, labels, active,
+    limit: Array.isArray(key) ? key.length : undefined
+  }))}
 }
-export function grade(r,answers){
- return r.qs.map(({key,why,quote},i)=>({key,why,quote,correct:key===answers[i]}))
+
+export function validAnswer(question, answer) {
+  if (answer === null) return true
+  if (typeof question.key === 'string') return typeof answer === 'string' && answer.length <= 80
+  const inRange = n => Number.isInteger(n) && n >= 0 && n < question.options.length
+  if (!Array.isArray(question.key)) return inRange(answer)
+  return Array.isArray(answer) && answer.length <= question.key.length &&
+    new Set(answer).size === answer.length && answer.every(inRange)
+}
+
+export function isCorrect(question, answer) {
+  const {key, accept = []} = question
+  if (answer == null || !validAnswer(question, answer)) return false
+  if (Array.isArray(key)) return key.length === answer.length && key.every(n => answer.includes(n))
+  if (typeof key === 'string') {
+    const normalized = answer.trim().toLowerCase()
+    return [key,...accept].some(value => value.toLowerCase() === normalized)
+  }
+  return key === answer
+}
+
+export function grade(r, answers) {
+  return r.qs.map((question,i) => {
+    const {key,why,whyEn,quote} = question
+    return {key,why,whyEn,quote,correct:isCorrect(question,answers[i])}
+  })
 }

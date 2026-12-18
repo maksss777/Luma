@@ -5,7 +5,7 @@ import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
-import {readings,exercise,grade} from './reading.mjs'
+import {readings,exercise,grade,validAnswer} from './reading.mjs'
 import {repeats} from './repeat.mjs'
 import {prompts,review,countWords} from './public/writing.mjs'
 
@@ -17,7 +17,7 @@ const promptFor=id=>prompts.find(p=>p.id===id)
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})}
 const valid=(ok,msg)=>{if(!ok) fail(msg)}
 const entry=fileURLToPath(new URL('.',import.meta.url))
-const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/writing.mjs':'writing.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
+const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/scores.mjs':'scores.mjs','/diagrams.mjs':'diagrams.mjs','/writing.mjs':'writing.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
 const mime={html:'text/html',mjs:'text/javascript',svg:'image/svg+xml',css:'text/css'}
 
 export function makeApp(file=':memory:'){
@@ -84,7 +84,9 @@ export function makeApp(file=':memory:'){
    }
    switch(url){
     case '/api/state':
-     return send({user:user(),favorites:all('SELECT item FROM bookmarks WHERE uid=? ORDER BY created DESC',uid).map(r=>r.item),catalog:readings.map(({id,title,exam,topic,level})=>({id,title,exam,topic,level})),
+     return send({user:user(),favorites:all('SELECT item FROM bookmarks WHERE uid=? ORDER BY created DESC',uid).map(r=>r.item),catalog:readings.map(({id,title,heading,exam,topic,level,format,qs})=>({
+       id,title,titleEn:heading,exam,topic,level,format,types:[...new Set(qs.map(q=>q.type||format))]
+      })),
       queue:repeats(all('SELECT rid,finished,answers FROM attempts WHERE uid=? AND finished IS NOT NULL ORDER BY finished,id',uid)),
       attempts:all('SELECT id,rid,started,deadline,finished,score FROM attempts WHERE uid=? ORDER BY id DESC',uid),
       drafts:all('SELECT pid,updated FROM drafts WHERE uid=? AND body<>? ORDER BY updated DESC',uid,''),
@@ -139,7 +141,7 @@ export function makeApp(file=':memory:'){
       run('INSERT OR IGNORE INTO reports(uid,attempt,question,reason) VALUES(?,?,?,?)',uid,a.id,b.index,b.reason)
      }else if(!a.finished&&url!=='/api/attempt'){
       const questions=byId(a.rid).qs
-      valid(Array.isArray(b.answers)&&Array.isArray(b.marks)&&b.answers.length===5&&b.marks.length===5&&b.answers.every((v,i)=>v===null||(Number.isInteger(v)&&v>=0&&v<questions[i].options.length))&&b.marks.every(v=>[null,true,false].includes(v)),'Проверьте формат ответов.')
+      valid(Array.isArray(b.answers)&&Array.isArray(b.marks)&&b.answers.length===5&&b.marks.length===5&&b.answers.every((v,i)=>validAnswer(questions[i],v))&&b.marks.every(v=>[null,true,false].includes(v)),'Проверьте формат ответов.')
       if(a.rev!==b.rev)fail('Ответы изменились в другой вкладке. Откройте задание заново.',409)
       run('UPDATE attempts SET answers=?,marks=?,rev=rev+1 WHERE id=?',JSON.stringify(b.answers),JSON.stringify(b.marks),a.id)
       a=attempt(a.id)

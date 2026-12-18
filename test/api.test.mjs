@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeApp} from '../server.mjs'
-import {readings,exercise} from '../reading.mjs'
+import {readings,exercise,grade} from '../reading.mjs'
 import {repeats} from '../repeat.mjs'
 import {prompts} from '../public/writing.mjs'
 import {once} from 'node:events'
@@ -27,12 +27,41 @@ async function open(t){
 }
 const sample={answers:[0,1,2,1,0],marks:[true,null,false,true,null],rev:0}
 test('Тексты, ключи и дословные цитаты',()=>{
- assert.equal(readings.length,6)
+ for(const exam of ['IELTS','TOEFL']){
+  const group=readings.filter(r=>r.exam===exam)
+  assert.equal(group.length,100,exam)
+  assert.equal(new Set(group.map(r=>r.body)).size,100)
+  assert.deepEqual([...new Set(group.map(r=>r.level))].sort(),['A1','A2','B1','B2','C1','C2'])
+ }
+ assert.equal(new Set(readings.map(r=>r.id)).size,200)
  for(const r of readings){
   assert.equal(r.qs.length,5)
-  for(const q of r.qs){assert.ok(q.options[q.key]);assert.ok(r.body.includes(q.quote));assert.ok(q.why)}
-  assert.ok(exercise(r).qs.every(x=>!('key' in x)&&!('why' in x)))
+  for(const q of r.qs){
+   assert.ok(r.body.includes(q.quote),r.id+' '+q.quote)
+   assert.ok(q.why)
+   if(q.options)assert.equal(new Set(q.options).size,q.options.length,r.id)
+  }
+  assert.ok(grade(r,r.qs.map(q=>q.key)).every(row=>row.correct),r.id)
+  assert.ok(grade(r,Array(5).fill(null)).every(row=>!row.correct))
+  assert.ok(exercise(r).qs.every(x=>!('key' in x)&&!('why' in x)&&!('whyEn' in x)&&!('accept' in x)))
  }
+})
+test('Reading: ввод, множественный выбор, повторная загрузка и очередь',async t=>{
+ const {a}=await open(t)
+ for(const rid of ['words-1','ic-profile-1','compare-1']){
+  const r=readings.find(row=>row.id===rid)
+  const {id}=await a('start',{rid})
+  const answers=r.qs.map(({key})=>typeof key==='string'?' '+key.toUpperCase()+' ':Array.isArray(key)?[...key].reverse():key)
+  const payload={id,answers,marks:sample.marks,rev:0}
+  const invalid=[...answers]
+  if(rid==='compare-1')invalid[3]=[0,0]
+  else invalid[0]=100
+  await a('save',{...payload,answers:invalid},400)
+  await a('save',payload)
+  assert.deepEqual((await a('attempt',{id})).answers,answers)
+  assert.equal((await a('finish',{...payload,rev:1})).score,5)
+ }
+ assert.deepEqual((await a('state')).queue,[])
 })
 test('Reading: сохранение, отзыв, повторная сдача и недоступность чужих данных',async t=>{
  const {a,b,url}=await open(t)

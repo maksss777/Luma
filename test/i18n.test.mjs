@@ -34,8 +34,11 @@ test('Подстановка не трогает значения с фигур�
 
 test('Названия заданий есть на обоих языках',t2=>{
  t2.after(()=>setLang('ru'))
- const ids=[...readings,...prompts].map(x=>x.id)
- assert.deepEqual(ids.filter(id=>!titles[id]),[])
+ setLang('en')
+ for(const x of [...readings,...prompts]){
+  assert.ok(titles[x.id]||x.titleEn||x.heading,x.id)
+  assert.doesNotMatch(nameOf(x),/[а-яё]/i,x.id)
+ }
  setLang('en')
  assert.equal(nameOf(readings[0]),'Life in mountain lakes')
  setLang('ru')
@@ -67,10 +70,18 @@ const cyrillic=/[А-Яа-яЁё]/
 const literals=(code,quote)=>[...code.matchAll(quote==='`'?/`([^`]*)`/g:/'((?:[^'\\\n]|\\.)*)'/g)].map(m=>m[1]).filter(s=>cyrillic.test(s))
 
 test('Разборы, чек-листы и уроки переведены целиком',()=>{
- const why=readings.flatMap(r=>r.qs.map(q=>q.why))
- const checklists=prompts.flatMap(p=>p.checklist)
- assert.equal(why.length,30)
- assert.deepEqual(missing([...why,...checklists]),[])
+ const questions=readings.flatMap(r=>r.qs)
+ assert.equal(questions.length,1000)
+ for(const q of questions){
+  assert.match(q.why,cyrillic)
+  assert.ok(q.whyEn||en[q.why],q.q)
+  assert.doesNotMatch(q.whyEn||en[q.why],cyrillic)
+ }
+ for(const p of prompts)for(const [index,text] of p.checklist.entries()){
+  const translation=p.checklistEn?.[index]||en[text]
+  assert.ok(translation,p.id)
+  assert.doesNotMatch(translation,cyrillic)
+ }
  // Every Russian literal in app.mjs is interface text, a lesson or a quiz.
  // Plural words go through count(), the RU button label is written in Russian on purpose.
  const own=['Русская версия','занятие','день','текст','тема','навык']

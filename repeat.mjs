@@ -1,5 +1,5 @@
 // Derive the practice queue from immutable submitted attempts in chronological order.
-import {readings} from './reading.mjs'
+import {readings,isCorrect} from './reading.mjs'
 const day=86400000
 const skills={
  seeds:['Смысл и цель текста','Значение слова','Детали опыта','Смысл и цель текста','Детали опыта'],
@@ -7,6 +7,7 @@ const skills={
  roof:['Цель действия','Детали опыта','Детали опыта','Значение слова','Цель действия']
 }
 function skill(r,i){
+ if(r.qs[i].type)return r.qs[i].type
  if(r.exam==='IELTS')return ['Подтверждение факта','Противоречие','Недостаточно данных'][r.qs[i].key]
  return skills[r.id][i].replace('Цель действия','Смысл и цель текста')
 }
@@ -19,7 +20,7 @@ export function repeats(history){
   const grouped=new Map()
   r.qs.forEach((q,i)=>{
    const k=skill(r,i)
-   grouped.set(k,grouped.get(k)!==false&&q.key===answers[i])
+   grouped.set(k,grouped.get(k)!==false&&isCorrect(q,answers[i]))
   })
   for(const [name,ok] of grouped){
    const k=r.exam+name,old=queue.get(k)
