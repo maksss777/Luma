@@ -34,3 +34,14 @@ test('A copied prompt receives no credit and short replies are capped',()=>{
   assert.equal(writingBand(prompt,version,[]),0)
   assert.equal(writingBand(prompt,{...version,body:'I prefer to work independently.',words:5},[]),1)
 })
+
+test('Padding an answer with repeated paragraphs or prompt text does not earn full length credit',()=>{
+  const prompt={prompt:'When do you prefer to study and why? Describe your usual routine.',kind:'discussion',exam:'TOEFL'}
+  const paragraph='I prefer early mornings because I can think clearly and nobody interrupts my work. '
+  const score=body=>writingBand(prompt,{body,words:body.trim().split(/\s+/).length,feedback:[{status:'ok'}]},[])
+  assert.ok(score(paragraph.repeat(8))<=2)
+  assert.ok(score((prompt.prompt.toUpperCase()+' ').repeat(8)+paragraph)<=2)
+  assert.equal(score(prompt.prompt),1)
+  const extra='My classes begin at nine, so I have an hour to review the lecture notes before breakfast. For example, last week I used this time to prepare for a difficult chemistry exam. Later in the day the library gets busy and finding a quiet space becomes almost impossible. A friend has the opposite experience as she has to drive her children to school every morning. We sometimes meet after lunch to compare our solutions and ask each other questions about the material.'
+  assert.ok(score(paragraph+extra)>=5.5)
+})

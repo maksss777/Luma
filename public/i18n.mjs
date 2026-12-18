@@ -118,6 +118,7 @@ export const en={
  '3 формата':'3 formats',
  'Проверьте, что каждая часть вопроса получила отдельный ответ с пояснением и примером.':'Check that you addressed each part of the question with an explanation and an example.',
  'Тренировочная оценка':'Practice estimate',
+ 'При расчёте объёма для балла исключаются дословные повторы и фразы из задания длиной от восьми слов. Счётчик показывает все слова.':'The length estimate excludes repeated passages and phrases copied from the prompt when they run to eight words or more. The word counter includes all words.',
  'Последние тексты уровня {level}':'Recent {level} passages',
  'Как рассчитан балл':'How the score works',
  'Доля верных ответов пересчитана на 40 вопросов по приблизительным порогам IELTS Academic.':'Accuracy is scaled to 40 questions using approximate IELTS Academic thresholds.',

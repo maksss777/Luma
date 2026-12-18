@@ -31,19 +31,40 @@ export function recentReading(catalog, attempts, exam, level) {
 
 export const maximum = exam => exam === 'IELTS' ? 9 : 6
 
+// Discount exact runs of at least eight words copied from the task or
+// repeated in the response. Overlapping matches count only once.
+function originalFraction(tokens, promptTokens) {
+  if (!tokens.length) return 0
+  const size = 8
+  const seen = new Set()
+  for (let i=0; i+size<=promptTokens.length; i++) {
+    seen.add(promptTokens.slice(i,i+size).join(' '))
+  }
+  let copied = 0, end = 0
+  for (let i=0; i+size<=tokens.length; i++) {
+    const phrase = tokens.slice(i,i+size).join(' ')
+    if (seen.has(phrase)) {
+      copied += i+size-Math.max(i,end)
+      end = i+size
+    } else seen.add(phrase)
+  }
+  return 1 - copied/tokens.length
+}
+
 export function writingBand(prompt, version, issues) {
   const {body, feedback, words} = version
   const passed = feedback.filter(item=>item.status==='ok').length
   if (prompt.kind === 'sentence') return passed ? 6 : 1
   const tokens = body.toLowerCase().match(/[a-z]+/g) || []
+  const promptTokens = prompt.prompt.toLowerCase().match(/[a-z]+/g) || []
   const target = targets[prompt.kind]
-  const length = Math.min(1,words/target)
+  const length = Math.min(1,words*originalFraction(tokens,promptTokens)/target)
   const variety = Math.min(1,new Set(tokens).size/(target*0.48))
   const checks = passed / Math.max(1,feedback.length)
   const control = Math.max(0,1 - issues.length*25/Math.max(1,words))
   const sentences = body.split(/[.!?]+/).filter(line=>/[a-z]/i.test(line))
   const structure = Math.min(1,sentences.length / (target/24))
-  const promptWords = new Set(prompt.prompt.toLowerCase().split(/[^a-z]+/))
+  const promptWords = new Set(promptTokens)
   const original = tokens.filter(word=>!promptWords.has(word))
   const coverage = Math.min(1,new Set(original).size/(target*0.2))
   const quality = 0.45*checks + 0.2*variety + 0.2*control + 0.15*structure
