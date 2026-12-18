@@ -381,7 +381,10 @@ function questionFigure(q,id) {
  if (!q.labels) return ''
  const rows=q.labels.map((text,i)=>{
   const active=i===q.active?' class="focus"':''
-  if(q.layout==='table')return `<tr${active}><th>${esc(text.split(' • ')[0])}</th><td>___</td></tr>`
+  if(q.layout==='table'){
+   const [label,clue='___']=text.split(' • ')
+   return `<tr${active}><th>${esc(label)}</th><td>${esc(clue)}</td></tr>`
+  }
   if(q.layout==='summary')return `<span${active}>${esc(text)}</span>`
   return `<li${active}><b>${i+1}</b> ${esc(text)} <span>___</span></li>`
  }).join(' ')

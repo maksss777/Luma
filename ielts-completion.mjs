@@ -161,11 +161,12 @@ function completionSet([level,heading,title,source,clues], index, layout) {
     return answer
   })
   const types = ['Short answer','Note completion','Table completion','Sentence completion','Summary completion']
+  const sentences = source.split(/(?<=[.!?]) +/)
   const labels = clues.split('|')
   const format = layout === 'diagram' ? 'Diagram labelling' : layout === 'flow' ? 'Flow-chart completion' : 'Completion and short answers'
   const qs = labels.map((label, i) => {
     const key = keys[i]
-    const quote = body.split(/(?<=[.!?]) +/).find(line => line.includes(key))
+    const quote = sentences.find(line => line.includes('[' + key + ']')).replace(/[\[\]]/g,'')
     const type = layout ? format : types[i]
     const question = layout ? 'Complete label ' + (i+1) + ' in the ' + layout + '.' : label
     const context = layout ? labels : i === 2 ? labels.slice(1,3) : i === 4 ? labels.slice(3) : undefined

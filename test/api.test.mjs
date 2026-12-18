@@ -46,6 +46,13 @@ test('Тексты, ключи и дословные цитаты',()=>{
   assert.ok(exercise(r).qs.every(x=>!('key' in x)&&!('why' in x)&&!('whyEn' in x)&&!('accept' in x)))
  }
 })
+test('IELTS completion: цитата содержит ответ целиком, а не часть другого слова',()=>{
+ for(const r of readings.filter(r=>r.exam==='IELTS')){
+  for(const q of r.qs.filter(q=>typeof q.key==='string')){
+   assert.ok(q.quote.split(/[^a-z]+/i).includes(q.key),r.id+' '+q.key)
+  }
+ }
+})
 test('Reading: ввод, множественный выбор, повторная загрузка и очередь',async t=>{
  const {a}=await open(t)
  for(const rid of ['words-1','ic-profile-1','compare-1']){
