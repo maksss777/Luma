@@ -116,7 +116,7 @@ export const en={
  '3 пункта':'3 points',
  '1 предложение':'1 sentence',
  '3 формата':'3 formats',
- 'Сопоставьте причины и последствия, проверьте, что раскрыты обе части задания.':'Check the links between causes and effects and make sure both parts are covered.',
+ 'Проверьте, что каждая часть вопроса получила отдельный ответ с пояснением и примером.':'Check that you addressed each part of the question with an explanation and an example.',
  'Тренировочная оценка':'Practice estimate',
  'Последние тексты уровня {level}':'Recent {level} passages',
  'Как рассчитан балл':'How the score works',

@@ -105,8 +105,8 @@ export function reviewSpecial(source,prompt,words) {
         'Есть маркер объяснения или примера.','Приведите причину или пример в поддержку своей позиции.')
     ]
   }
-  const process = /process|cycle|diagram|device|machine|system/i.test(prompt.format)
-  const map = /map|plan/i.test(prompt.format)
+  const process = Boolean(prompt.visual?.steps)
+  const map = Boolean(prompt.visual?.plans)
   const details = process ? /\b(first|then|next|after|before|finally|through|stage|phase|once)\b/i
     : map ? /\b(north|south|east|west|left|right|near|behind|beside|between|replaced|opposite|adjacent|along)\b/i
     : /\d/
