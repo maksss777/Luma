@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 import {readings,exercise,grade,validAnswer} from './reading.mjs'
 import {repeats} from './repeat.mjs'
+import {placedChunks} from './public/writing-formats.mjs'
 import {prompts,review,countWords} from './public/writing.mjs'
 
 const hash=promisify(scrypt)
@@ -17,7 +18,8 @@ const promptFor=id=>prompts.find(p=>p.id===id)
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})}
 const valid=(ok,msg)=>{if(!ok) fail(msg)}
 const entry=fileURLToPath(new URL('.',import.meta.url))
-const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/scores.mjs':'scores.mjs','/diagrams.mjs':'diagrams.mjs','/writing.mjs':'writing.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
+const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/scores.mjs':'scores.mjs','/diagrams.mjs':'diagrams.mjs','/writing.mjs':'writing.mjs',
+ '/task1.mjs':'task1.mjs','/writing-bank.mjs':'writing-bank.mjs','/writing-formats.mjs':'writing-formats.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
 const mime={html:'text/html',mjs:'text/javascript',svg:'image/svg+xml',css:'text/css'}
 
 export function makeApp(file=':memory:'){
@@ -165,6 +167,7 @@ export function makeApp(file=':memory:'){
      }
      const words=countWords(b.body)
      valid(words&&/[a-z]/i.test(b.body),'Напишите ответ на английском.')
+     if(p.kind==='sentence')valid(placedChunks(p,b.body).length===p.chunks.length,'Соберите предложение из всех фрагментов.')
      const last=get('SELECT body FROM works WHERE uid=? AND pid=? ORDER BY id DESC LIMIT 1',uid,p.id)
      if(last?.body.trim()!==b.body.trim())run('INSERT INTO works(uid,pid,body,created,feedback,words) VALUES(?,?,?,?,?,?)',uid,p.id,b.body,now,JSON.stringify(review(b.body,p)),words)
      run('DELETE FROM drafts WHERE uid=? AND pid=?',uid,p.id)

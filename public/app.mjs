@@ -1,3 +1,7 @@
+import {renderVisual} from './task1.mjs'
+import {taskNames,durations,targets,sentenceBoard,sentenceAnswer} from './writing-formats.mjs'
+import {diagram} from './diagrams.mjs'
+import {readingBand,recentReading,maximum,writingBand} from './scores.mjs'
 import {week,streak,filterSets,rewrite,timeLeft,findIssues} from './learn.mjs'
 import {prompts,countWords,renderReview} from './writing.mjs'
 import {t,count,setLang,getLang,locale,weekdays,nameOf} from './i18n.mjs'
@@ -149,7 +153,7 @@ function inProgress(p){
  if(current)return 'read/'+current.id
  return state.drafts.some(d=>d.pid===p.id)?'write/'+p.id:null
 }
-function destination(p){return inProgress(p)||(p.level?'start/':'write/')+p.id}
+function destination(p){return inProgress(p)||(p.kind?'write/':'start/')+p.id}
 function home(){
  const sets=readers(),works=writers(),logs=events(),running=sets.find(inProgress),draft=works.find(inProgress)
  const choose=group=>group.find(p=>!logs.some(x=>x.item.id===p.id))||group[new Date().getDay()%group.length]
@@ -162,7 +166,7 @@ function home(){
  function skill(isRead){
   const group=isRead?sets:works,completed=counts(group),kind=isRead?'Reading':'Writing'
   return button(`<div class="skillTitle"><span class="tile">${icon(isRead?'book':'edit')}</span><h3>${kind}</h3></div>
-   <p>${isRead?`${count(group.length,'текст')} · ${t('{n} вопросов',{n:group.length*5})}`:`${count(group.length,'тема')} · ${exam==='IELTS'?t('Эссе'):t('Письма')}`}</p>
+   <p>${isRead?`${count(group.length,'текст')} · ${t('{n} вопросов',{n:group.length*5})}`:`${count(group.length,'тема')} · ${exam==='IELTS'?'Task 1 & 2':t('3 формата')}`}</p>
    <img src="/${isRead?'book':'pen'}.svg" alt="">
    <span class="goSkill">${completed===group.length?t('Повторить'):group.some(inProgress)?t('Продолжить'):t('Выбрать тему')} ${icon('arrow')}</span>`,'practice/'+(isRead?'read':'write'),'skill '+kind)
  }
@@ -186,13 +190,13 @@ function home(){
  let pos=0
  function slide(next,dir=0){
   pos=(next+slides.length)%slides.length
-  const p=slides[pos],active=inProgress(p),isR=!!p.level
-  const duration=isR?10:exam==='IELTS'?40:7
+  const p=slides[pos],active=inProgress(p),isR=!p.kind
+  const duration=isR?10:durations[p.kind]
   const free=isR&&active&&!state.attempts.find(x=>x.rid===p.id&&!x.finished)?.deadline
   const hero=$('.hero')
   hero.dataset.palette=pos
   $('.feature').innerHTML=`<div class="kicker">${icon(active?'time':'sun')}${active?t('Продолжить занятие'):pos===0?t('Практика дня'):isR?t('Работа с текстом'):t('Письменная практика')}</div>
-   <h2>${nameOf(p)}</h2><div class="meta">${icon(isR?'book':'edit')} ${isR?'Reading':'Writing'} <i></i> ${isR?t('{n} вопросов',{n:5}):exam==='IELTS'?'Task 2':t('Письмо')} <i></i> ${icon('time')} ${free?t('Без таймера'):t('{n} мин',{n:duration})}</div>
+   <h2>${nameOf(p)}</h2><div class="meta">${icon(isR?'book':'edit')} ${isR?'Reading':'Writing'} <i></i> ${isR?t('{n} вопросов',{n:5}):taskNames[p.kind]} <i></i> ${icon('time')} ${free?t('Без таймера'):t('{n} мин',{n:duration})}</div>
    ${button((active?t('Продолжить'):t('Начать практику'))+icon('arrow'),destination(p),'btn primary')}`
   document.querySelectorAll('[data-slide]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===pos)))
   if(dir)enter($('.feature'),dir*18,0)
@@ -210,37 +214,78 @@ function home(){
  },{passive:true})
  bindDays()
 }
-const label=p=>p.exam==='IELTS'?t('Task 2 · Эссе'):t('Write an Email · Письмо')
+const label=p=>taskNames[p.kind] + (p.kind==='discussion'?'':' · '+p.format.replace('Build a sentence: ',''))
+const taskHint=p=>({
+ report:t('От 150 слов'), essay:t('От 250 слов'), email:t('3 пункта'),
+ discussion:t('Ориентир — 100 слов'), sentence:t('1 предложение')
+})[p.kind]
+
 function practice(tab){
  readingTab=tab==='write'?'write':'read'
  const isR=readingTab==='read',done=events()
- // Search and cards use the titles of the current interface language.
- const group=(isR?readers():writers()).map(p=>({...p,title:nameOf(p),topic:p.topic&&t(p.topic)}))
+ const group=(isR?readers():writers()).map(p=>({
+  ...p,title:nameOf(p),topic:p.topic&&t(p.topic),
+  category:isR?p.format:taskNames[p.kind],
+  types:isR?p.types:[p.format.replace('Build a sentence: ','')]
+ }))
+ const options=values=>[...new Set(values)].map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')
  main.innerHTML=title(t('Практика'))+`
  <div class="row catalogTop"><div class="tabs">${button(icon('book')+'Reading','practice/read',isR?'active':'')}${button(icon('edit')+'Writing','practice/write',isR?'':'active')}</div>
  <button class="link" id="random">${icon('star')} ${t('Случайная тема')}</button></div>
  <div class="filters"><label class="search">${icon('search')}<input type="search" placeholder="${t('Поиск по темам')}" aria-label="${t('Поиск по темам')}" id="query"></label>
+ <select id="level" aria-label="${t('Уровень')}"><option value="">${t('Все уровни')}</option>${options(['A1','A2','B1','B2','C1','C2'])}</select>
+ <select id="category" aria-label="${t('Тип задания')}"><option value="">${t('Все типы заданий')}</option>${options(group.map(p=>p.category))}</select>
+ <select id="type" aria-label="${t('Формат')}"></select>
  <select id="filter" aria-label="${t('Фильтр заданий')}"><option value="all">${t('Все задания')}</option><option value="favorites">${t('Избранное')}</option><option value="new">${t('Новые')}</option><option value="open">${t('В процессе')}</option><option value="done">${t('Пройденные')}</option></select></div>
+ <div class="row resultsCount"><small id="found" aria-live="polite"></small><button class="link" id="reset">${t('Сбросить фильтры')}</button></div>
  <div class="three list" id="sets"></div>
- <p class="muted">${t('Короткие тренировки')} · ${isR?exam==='IELTS'?'True / False / Not Given':'Read an Academic Passage':label(group[0])}</p>`
- let matching=[]
- function update(){
-  matching=filterSets(group,$('#query').value,$('#filter').value,state.favorites,group.filter(inProgress).map(p=>p.id),done.map(e=>e.item.id))
-  $('#sets').innerHTML=matching.map(p=>{
+ <button class="btn soft" id="more">${t('Ещё задания')}</button>`
+ const activeIds=group.filter(inProgress).map(p=>p.id)
+ const doneIds=done.map(e=>e.item.id)
+ let matching=[],limit=12
+ function categoryItems(){
+  return group.filter(p=>!$('#category').value||p.category===$('#category').value)
+ }
+ function rebuildTypes(){
+  const types=categoryItems().flatMap(p=>p.types).sort()
+  $('#type').innerHTML=`<option value="">${isR?t('Все типы вопросов'):t('Все форматы')}</option>`+options(types)
+  $('#type').hidden=new Set(types).size<2
+ }
+ function render(){
+  $('#sets').innerHTML=matching.slice(0,limit).map(p=>{
    const active=inProgress(p),result=done.find(e=>e.item.id===p.id)
-   return `<article class="card catalogue ${isR?'rc':'wc'}"><div class="row"><span class="tag ${isR?'Reading':'Writing'}">${isR?p.topic+' · '+p.level:label(p)}</span>${pin(p.id)}</div>
-    <h3>${p.title}</h3><p class="meta">${icon('time')}${isR?t('10 мин · 5 вопросов'):exam==='IELTS'?t('40 мин · от 250 слов'):t('7 мин · 3 пункта')}</p>
+   const detail=isR?t('10 мин · 5 вопросов'):t('{n} мин',{n:durations[p.kind]})+' · '+taskHint(p)
+   return `<article class="card catalogue ${isR?'rc':'wc'}"><div class="row"><span class="tag ${isR?'Reading':'Writing'}">${p.level} · ${esc(p.category)}</span>${pin(p.id)}</div>
+    <h3>${esc(p.title)}</h3><small>${esc(isR?p.topic:p.types[0])}</small><p class="meta">${icon('time')}${detail}</p>
     <small>${active?isR?t('В процессе'):t('Есть черновик'):result?t('Последний результат · {r}',{r:result.result}):t('Ещё не пройдено')}</small>
     ${button((active?t('Продолжить'):result?t('Повторить'):t('Начать'))+icon('arrow'),destination(p),'btn soft')}</article>`
-  }).join('')||`<div class="card empty">${t('Нет подходящих заданий.')} <button id="reset" class="link">${t('Сбросить фильтры')}</button></div>`
+  }).join('')||`<div class="card empty">${t('Нет подходящих заданий.')}</div>`
   $('#random').disabled=!matching.length
-  listen('#reset',()=>{$('#query').value='';$('#filter').value='all';update()})
+  $('#more').hidden=limit>=matching.length
+  $('#found').textContent=t('Найдено заданий · {n}',{n:matching.length})
  }
+ function update(){
+  const eligible=categoryItems().filter(p=>(!$('#level').value||p.level===$('#level').value)
+   &&(!$('#type').value||p.types.includes($('#type').value)))
+  matching=filterSets(eligible,$('#query').value,$('#filter').value,state.favorites,activeIds,doneIds)
+  limit=12
+  render()
+ }
+ listen('#reset',()=>{
+  for(const id of ['#query','#level','#category'])$(id).value=''
+  $('#filter').value='all'
+  rebuildTypes()
+  update()
+ })
  $('#query').oninput=update
- $('#filter').onchange=update
+ for(const id of ['#level','#type','#filter'])$(id).onchange=update
+ $('#category').onchange=()=>{rebuildTypes();update()}
+ listen('#more',()=>{limit+=12;render()})
+ rebuildTypes()
  update()
  listen('#random',()=>{if(matching.length)go(destination(matching[Math.floor(Math.random()*matching.length)]))})
 }
+
 function account(signup=false){
  const u=state.user
  if(u.login){
@@ -512,10 +557,17 @@ async function writing(pid,id){
  if(view==='review'){
   const idx=id?versions.findIndex(v=>v.id===Number(id)):0,v=versions[idx],before=versions[idx+1]
   if(!v)throw Error(t('Версия не найдена.'))
-  const issues=findIssues(v.body)
+  const issues=p.kind==='sentence'?[]:findIssues(v.body)
+  const band=writingBand(p,v,issues)
   const panel=(version,h)=>`<section class="card"><small>${h} · ${t('{n} сл.',{n:version.words})} · ${date(version.created)}</small><p class="pre" lang="en">${version===v?highlight(version.body,issues):esc(version.body)}</p></section>`
   main.innerHTML=back(t('К прогрессу'),'progress')+`<div class="row top"><h2>${nameOf(p)}</h2>${button(t('Доработать')+' '+icon('edit'),'write/'+pid+'/'+v.id)}</div>
-  <p>${t('Версия {n} · Локальная проверка по правилам. Она не оценивает смысл текста и не прогнозирует балл экзамена.',{n:versions.length-idx})}</p>
+  <section class="estimate card">
+  <div><small>${t('Версия {n}',{n:versions.length-idx})} · ${t('Тренировочная оценка')}</small>
+  <b>${bandLabel(p.exam,band)}</b></div>
+  <details><summary>${t('Как рассчитан балл')}</summary>
+  <p>${p.kind==='sentence'?t('Балл за одно предложение отражает только совпадение с допустимым порядком слов.'):t('Локальная оценка учитывает объём, разнообразие слов, структуру, замечания и результаты проверок по правилам. Смысл и точность фактов проверяйте самостоятельно.')}</p></details></section>
+  ${p.kind==='sentence'?`<section class="card sample"><small>${t('Образец ответа')}</small><p lang="en">${esc(sentenceAnswer(p))}</p></section>`:''}
+  <details class="card sample"><summary>${t('Задание')} · ${label(p)}</summary><p class="pre" lang="en">${esc(p.prompt)}</p>${p.kind==='report'?renderVisual(p):''}</details>
   <div class="${before?'split':''}">${before?panel(before,t('Предыдущая версия')):''}${panel(v,t('Выбранная версия'))}</div>
   ${issues.length?`<h2 class="sub">${t('Проверьте эти места')}</h2>`+corrections(issues,false):''}
   <h2 class="sub">${t('Рекомендации')}</h2><div class="stack">${renderReview(v.feedback,t)}</div>
@@ -528,21 +580,30 @@ async function writing(pid,id){
  const content=fresh?cache.body:draft?.body??prev?.body??''
  main.innerHTML=back(t('К темам'),'practice/write')+`<div class="row top"><h2>${nameOf(p)}</h2><div class="timerBox"><button class="link" id="timer"></button><button id="resetTimer">${t('Сбросить')}</button></div></div>
  <div class="split"><section class="card instruction"><span class="tag Writing">${examName(exam)} · ${label(p)}</span>
- <p class="pre" lang="en">${esc(p.prompt)}</p><details><summary>${t('Как проверить себя')}</summary><ul>${p.checklist.map(c=>'<li>'+esc(t(c))+'</li>').join('')}</ul></details>
+ <p class="pre" lang="en">${esc(p.prompt)}</p>${p.kind==='report'?renderVisual(p):''}<details><summary>${t('Как проверить себя')}</summary><ul>${p.checklist.map((c,i)=>'<li>'+esc(getLang()==='en'&&p.checklistEn?p.checklistEn[i]:t(c))+'</li>').join('')}</ul></details>
  ${last?'<p>'+button(t('Последний разбор'),'review/'+pid,'link')+'</p>':''}</section>
  <section class="card editor"><div class="row"><h3>${t('Ваш ответ')}</h3><small id="saved"></small></div>
- <textarea lang="en" aria-label="${t('Ваш ответ')}" maxlength="12000" id="body" placeholder="Start writing here…">${esc(content)}</textarea>
+ ${p.kind==='sentence'?`<div id="board"><div class="assembled" aria-live="polite"></div>
+ <div class="row"><small>${t('Фрагменты')}</small><button class="link" type="button">${t('Очистить')}</button></div>
+ <div class="pieces" lang="en"></div></div><input type="hidden" id="body" value="${esc(content)}">`:
+ `<textarea lang="en" aria-label="${t('Ваш ответ')}" maxlength="12000" id="body" placeholder="Start writing here…">${esc(content)}</textarea>`}
  <div class="meter targetBar"><i></i></div>
  <div class="row"><b id="words"></b><button class="btn" id="submit">${t('Проверить')} ${icon('arrow')}</button></div>
- <small>${t('Подсказки по отдельным правилам английского. Смысл ответа и балл не оцениваются.')}</small>
+ <small>${p.kind==='sentence'?t('Нажмите на фрагмент в ответе, чтобы вернуть его в список.'):t('Локальная оценка учитывает объём, разнообразие слов, структуру, замечания и результаты проверок по правилам. Смысл и точность фактов проверяйте самостоятельно.')}</small>
  <div id="issues"></div></section></div>`
  const field=$('#body')
  let dirty=!!fresh||(!draft&&!!prev),wait,pending=Promise.resolve(),draftVersion=draft?.updated??null
  const timerKey='timer-'+key,changes=$('#issues')
  const recount=()=>{
   const words=countWords(field.value)
-  $('#words').textContent=p.exam==='IELTS'?t('{n} / 250 слов',{n:words}):t('{n} сл.',{n:words})
-  $('.targetBar i').style.width=Math.min(100,words/(p.exam==='IELTS'?250:100)*100)+'%'
+  if(p.kind==='sentence'){
+   $('#words').textContent=t('{n} сл.',{n:words})
+   $('.targetBar i').style.width=100*words/countWords(sentenceAnswer(p))+'%'
+   return
+  }
+  const target=targets[p.kind]
+  $('#words').textContent=p.exam==='IELTS'?t('Слов в ответе · {n} из {target}',{n:words,target}):t('{n} сл.',{n:words})
+  $('.targetBar i').style.width=Math.min(100,words/target*100)+'%'
   const body=field.value,issues=findIssues(body)
   changes.innerHTML=issues.length?`<h3>${t('Можно исправить · {n}',{n:issues.length})}</h3>${corrections(issues,true)}`:''
   changes.querySelectorAll('[data-fix]').forEach(el=>el.onclick=()=>{
@@ -585,7 +646,8 @@ async function writing(pid,id){
   try{await save();await api('submit',{pid,body:field.value,version:draftVersion});local(key,null);local(timerKey,null);if(route===serial){flush=null;go('review/'+pid)}}
   finally{el.disabled=false;field.readOnly=false}
  })
- writingClock(timerKey,exam==='IELTS'?40:7)
+ if(p.kind==='sentence')sentenceBoard($('#board'),field,p,t)
+ writingClock(timerKey,durations[p.kind])
 }
 function library(id){
  const notes=[
@@ -696,5 +758,3 @@ async function load(reason){
 window.addEventListener('hashchange',load)
 window.addEventListener('online',()=>sync().catch(err=>notice(err.message)))
 load()
-import {diagram} from './diagrams.mjs'
-import {readingBand,recentReading,maximum,writingBand} from './scores.mjs'

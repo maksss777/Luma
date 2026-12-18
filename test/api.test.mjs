@@ -107,14 +107,15 @@ test('Профиль, гостевые данные, пароль и выход'
 })
 test('Writing: черновик, изоляция, повторная отправка и версии',async t=>{
  const {a,b}=await open(t)
- for(const {id:pid} of prompts){
-  const body='Dear Professor, I am writing to ask about your class.'
+ for(const {id:pid,chunks,punctuation} of prompts){
+  const body=chunks?chunks.join(' ')+punctuation:'Dear Professor, I am writing to ask about your class.'
   await a('submit',{pid,body:' '},400)
   await a('draft',{pid,body})
   assert.equal((await a('writing',{pid})).draft.body,body)
   assert.equal((await b('writing',{pid})).draft,null)
   await a('submit',{pid,body});await a('submit',{pid,body})
-  await a('submit',{pid,body:body+' Can I attend?'})
+  if(chunks)await a('submit',{pid,body:chunks[0]},400)
+  await a('submit',{pid,body:chunks?[...chunks].reverse().join(' ')+punctuation:body+' Can I attend?'})
   const x=await a('writing',{pid});assert.equal(x.versions.length,2);assert.equal(x.draft,null)
   assert.equal(x.versions[1].body,body);assert.ok(x.versions[0].feedback.length)
   assert.equal((await b('writing',{pid})).versions.length,0)
@@ -154,7 +155,7 @@ test('Конфликт черновиков не затирает свежую �
 })
 test('Веб-сервер отдаёт локальные стили и исполняемые модули',async t=>{
  const {url}=await open(t)
- for(const name of ['','logo.svg','lake.svg','book.svg','pen.svg','theme.css','styles.css','learn.mjs','writing.mjs','i18n.mjs','app.mjs']){
+ for(const name of ['','logo.svg','lake.svg','book.svg','pen.svg','theme.css','styles.css','learn.mjs','writing.mjs','i18n.mjs','app.mjs','scores.mjs','diagrams.mjs','writing-formats.mjs','task1.mjs','writing-bank.mjs']){
   const res=await fetch(url+'/'+name)
   assert.equal(res.status,200)
   assert.ok((await res.text()).length>50)
