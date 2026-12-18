@@ -31,10 +31,16 @@ Then open [http://127.0.0.1:4318/](http://127.0.0.1:4318/).
 
 | Exam | Reading | Writing |
 | --- | --- | --- |
-| IELTS Academic | 3 texts, 15 True / False / Not Given questions | 6 Task 2 essay topics |
-| TOEFL iBT | 3 texts, 15 comprehension and vocabulary questions | 6 email writing tasks |
+| IELTS Academic | 100 texts, 500 questions on facts, opinions, matching, completion and short answers | 50 Task 1 visual reports and 50 Task 2 essays |
+| TOEFL iBT | 100 texts, 500 questions across Complete the Words, Read in Daily Life and Read an Academic Passage | 34 Build a Sentence, 33 Write an Email and 33 Write for an Academic Discussion tasks |
 
-These are short practice tasks. Luma does not run a full mock exam and does not calculate an official score.
+Each section covers A1–C2. These labels describe the practice material. Use the level and format filters to choose a skill. Task 1 covers pie, bar, line and mixed charts, tables, maps, plans, processes, natural cycles and devices. Task 2 includes opinion, discussion, comparison, problem–solution, cause–effect and multi-part essays.
+
+### Practice scores
+
+Reading keeps the number correct out of five. The combined estimate uses the most recent attempt on up to eight distinct texts at the same level. IELTS accuracy is scaled to 40 questions using approximate band thresholds. TOEFL accuracy is mapped linearly to 1–6 in half steps. Writing estimates use local feedback, length, vocabulary variety, sentence structure and the amount of original wording. Build a Sentence checks word order against the accepted solutions.
+
+Treat these scores as training feedback. A short fixed set cannot reproduce adaptive TOEFL scoring or an examiner’s assessment of content. See the [IELTS scoring guide](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail) and [ETS score scale](https://www.ets.org/toefl/institutions/ibt/score-scale-update.html).
 
 ### Reading
 
@@ -116,10 +122,16 @@ node server.mjs
 
 | Экзамен | Reading | Writing |
 | --- | --- | --- |
-| IELTS Academic | 3 текста, 15 вопросов True / False / Not Given | 6 тем для эссе Task 2 |
-| TOEFL iBT | 3 текста, 15 вопросов на понимание текста и лексику | 6 заданий на написание письма |
+| IELTS Academic | 100 текстов, 500 вопросов на факты, мнения, сопоставление, заполнение пропусков и краткие ответы | 50 отчётов Task 1 и 50 эссе Task 2 |
+| TOEFL iBT | 100 текстов, 500 вопросов в форматах Complete the Words, Read in Daily Life и Read an Academic Passage | 34 Build a Sentence, 33 Write an Email и 33 Write for an Academic Discussion |
 
-Это короткие учебные задания. Luma не проводит полный пробный экзамен и не рассчитывает официальный балл.
+В каждой секции есть задания A1–C2. Уровень обозначает сложность учебного материала. В «Практике» можно выбрать уровень и формат. В Task 1 представлены круговые, столбчатые, линейные и смешанные диаграммы, таблицы, карты, планы, процессы, природные циклы и устройства. В Task 2 есть эссе на выражение мнения, обсуждение точек зрения, сравнение, разбор проблем и решений, причин и следствий, вопросы из нескольких частей.
+
+### Тренировочные баллы
+
+В Reading сохраняется число верных ответов из пяти. В сводный результат входит последняя попытка по каждому из восьми последних разных текстов одного уровня. Для IELTS доля верных ответов пересчитывается на 40 вопросов с приблизительными порогами. Для TOEFL она линейно переводится на шкалу 1–6 с шагом 0,5. В Writing учитываются объём, разнообразие слов, структура предложений, доля собственной лексики и результаты локальных проверок. Для Build a Sentence проверяется совпадение с допустимым порядком слов.
+
+Эти оценки показывают результаты тренировки. Короткие задания не воспроизводят адаптивную оценку TOEFL и экспертную проверку содержания текста. Официальные шкалы описаны на сайтах [IELTS](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail) и [ETS](https://www.ets.org/toefl/institutions/ibt/score-scale-update.html).
 
 ### Reading
 
