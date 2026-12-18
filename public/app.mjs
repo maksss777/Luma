@@ -220,14 +220,26 @@ const taskHint=p=>({
  discussion:t('Ориентир — 100 слов'), sentence:t('1 предложение')
 })[p.kind]
 
+// Show a mix of task families before the learner narrows the catalogue.
+function interleave(items){
+ const groups=[...Map.groupBy(items,p=>p.category).values()]
+ const result=[]
+ for(let i=0;result.length<items.length;i++){
+  for(const group of groups)if(group[i])result.push(group[i])
+ }
+ return result
+}
+
+const catalogueFilters=new Map()
 function practice(tab){
  readingTab=tab==='write'?'write':'read'
  const isR=readingTab==='read',done=events()
- const group=(isR?readers():writers()).map(p=>({
+ const filterKey=exam+readingTab
+ const group=interleave((isR?readers():writers()).map(p=>({
   ...p,title:nameOf(p),topic:p.topic&&t(p.topic),
   category:isR?p.format:taskNames[p.kind],
   types:isR?p.types:[p.format.replace('Build a sentence: ','')]
- }))
+ })))
  const options=values=>[...new Set(values)].map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')
  main.innerHTML=title(t('Практика'))+`
  <div class="row catalogTop"><div class="tabs">${button(icon('book')+'Reading','practice/read',isR?'active':'')}${button(icon('edit')+'Writing','practice/write',isR?'':'active')}</div>
@@ -265,6 +277,7 @@ function practice(tab){
   $('#found').textContent=t('Найдено заданий · {n}',{n:matching.length})
  }
  function update(){
+  catalogueFilters.set(filterKey,Object.fromEntries(['query','level','category','type','filter'].map(id=>[id,$('#'+id).value])))
   const eligible=categoryItems().filter(p=>(!$('#level').value||p.level===$('#level').value)
    &&(!$('#type').value||p.types.includes($('#type').value)))
   matching=filterSets(eligible,$('#query').value,$('#filter').value,state.favorites,activeIds,doneIds)
@@ -281,7 +294,10 @@ function practice(tab){
  for(const id of ['#level','#type','#filter'])$(id).onchange=update
  $('#category').onchange=()=>{rebuildTypes();update()}
  listen('#more',()=>{limit+=12;render()})
+ const remembered=catalogueFilters.get(filterKey)
+ if(remembered)$('#category').value=remembered.category
  rebuildTypes()
+ if(remembered)for(const [id,value] of Object.entries(remembered))$('#'+id).value=value
  update()
  listen('#random',()=>{if(matching.length)go(destination(matching[Math.floor(Math.random()*matching.length)]))})
 }
@@ -375,10 +391,26 @@ function questionFigure(q,id) {
  return `<ol lang="en" class="clues ${q.layout}">${rows}</ol>`
 }
 
-function answerFields(q,value) {
+// Keep the saved option indices stable while varying presentation on retakes.
+function optionOrder(q,attempt,index) {
+ const order=q.options.map((_,i)=>i)
+ if(!['True','Yes','Paragraph A'].includes(q.options[0])){
+  let seed=(attempt*37+index+1)>>>0
+  for(let end=order.length-1;end>0;end--){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   const j=Math.floor(seed/4294967296*(end+1))
+   const swap=order[end]
+   order[end]=order[j]
+   order[j]=swap
+  }
+ }
+ return order
+}
+
+function answerFields(q,value,attempt,index) {
  if(!q.options)return `<div class="opts"><input id="entry" lang="en" aria-label="${t('Впишите ответ')}" placeholder="${t('Впишите ответ')}" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(value)}"></div>`
  const selected = q.limit ? value||[] : [value]
- return `<div class="stack opts">${q.options.map((o,j)=>`<button lang="en" aria-pressed="${selected.includes(j)}"><i></i>${esc(o)}</button>`).join('')}</div>`
+ return `<div class="stack opts">${optionOrder(q,attempt,index).map(j=>`<button data-option="${j}" lang="en" aria-pressed="${selected.includes(j)}"><i></i>${esc(q.options[j])}</button>`).join('')}</div>`
 }
 
 function reading(a){
@@ -412,7 +444,7 @@ function reading(a){
   <div class="meter readProgress"><i style="width:${a.answers.filter(v=>v!==null).length*20}%"></i></div>
   <small>${t('Вопрос {n} из 5',{n:current+1})} · ${esc(q.type || x.format)}</small>
   <h3 lang="en">${esc(q.q)}</h3>${questionFigure(q,x.id)}
-  ${answerFields(q,a.answers[current])}
+  ${answerFields(q,a.answers[current],a.id,current)}
   <div class="marks">${[t('Уверен'),t('Сомневаюсь')].map((o,j)=>`<button aria-pressed="${a.marks[current]===!j}">${o}</button>`).join('')}</div>
   <div class="row"><button class="round" id="prev" aria-label="${t('Назад')}" ${current?'':'disabled'}>${icon('back')}</button><button id="next" class="btn">${current===4?t('Завершить'):t('Далее')} ${icon('arrow')}</button></div>`
   if(dir){
@@ -429,7 +461,8 @@ function reading(a){
    persist().catch(err=>{saved(t('Не отправлено'));notice(err.message)})
   }
   if($('#entry'))$('#entry').oninput=e=>record('answers',e.target.value.trim()?e.target.value:null)
-  document.querySelectorAll('.opts button').forEach((el,i)=>el.onclick=()=>{
+  document.querySelectorAll('.opts button').forEach(el=>el.onclick=()=>{
+   const i=Number(el.dataset.option)
    const old=a.answers[current]
    if(q.limit){
     const selected=new Set(old)
@@ -438,7 +471,10 @@ function reading(a){
     record('answers',selected.size?[...selected]:null)
    }else record('answers',old===i?null:i)
    const value=a.answers[current]
-   el.parentElement.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',String(q.limit?!!value?.includes(j):value===j)))
+   el.parentElement.querySelectorAll('button').forEach(btn=>{
+    const option=Number(btn.dataset.option)
+    btn.setAttribute('aria-pressed',String(q.limit?!!value?.includes(option):value===option))
+   })
   })
   document.querySelectorAll('.marks button').forEach((el,i)=>el.onclick=()=>{
    record('marks',a.marks[current]===!i?null:!i)

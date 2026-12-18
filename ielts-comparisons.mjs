@@ -77,7 +77,7 @@ export const comparisons = cases.map(([level,heading,title,...rows], index) => {
   const options = people.map(([name]) => name)
   const paragraphs = people.map(([name,text]) => name + ' — ' + text)
   const qs = rotated(people,index).map(([name,text,claim]) => ({
-    type:'Matching features', q:'Which account ' + claim + '?', options,
+    type:'Matching features', q:'Who ' + claim + '?', options,
     key:options.indexOf(name), quote:text,
     why:'В рассказе «' + name + '» эта деталь передана другими словами. Сопоставьте с текстом фразу «' + claim + '».',
     whyEn:'The account by ' + name + ' expresses “' + claim + '” in different words. Compare it with the highlighted passage.'
@@ -90,13 +90,13 @@ export const comparisons = cases.map(([level,heading,title,...rows], index) => {
     quote:text, why:'В рассказе «' + name + '» встречаются обе детали — ' + first + ' и ' + second + '. Остальные относятся к другим рассказам.',
     whyEn:'Both ' + first + ' and ' + second + ' occur in the account by ' + name + '. The other details belong to different accounts.'
   })
-  const claims = rotated(people.map(row=>row[2]),index+2)
+  const endings = rotated(people.map(row=>row[4]),index+2)
   const target = people[Math.floor(index/2)%3]
   qs.push({
-    type:'Matching sentence endings', q:'Choose the correct ending. The account by ' + target[0] + ' …',
-    options:claims, key:claims.indexOf(target[2]), quote:target[1],
-    why:'Концовка «' + target[2] + '» соответствует содержанию фрагмента «' + target[0] + '».',
-    whyEn:'Only “' + target[2] + '” summarises what ' + target[0] + ' describes.'
+    type:'Matching sentence endings', q:'Choose the correct ending. Alongside ' + target[3] + ', the same account mentions …',
+    options:endings, key:endings.indexOf(target[4]), quote:target[1],
+    why:'Обе детали («' + target[3] + '» и «' + target[4] + '») встречаются в рассказе «' + target[0] + '».',
+    whyEn:'The account by ' + target[0] + ' mentions both ' + target[3] + ' and ' + target[4] + '.'
   })
   return {id:'compare-'+(index+1), exam:'IELTS',level,heading,title,topic:'Общество',
     format:'Comparing accounts',body:paragraphs.join('\n\n'),qs}

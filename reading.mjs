@@ -71,9 +71,16 @@ The researchers wanted to know how much each process contributed. In a follow-up
 ['What does “bare” refer to?',0,'Вторую крышу противопоставляют засаженной.','while the other remained bare',['Without the garden','Newly built','Poorly maintained','Painted green']],
 ['What was the purpose of the screen?',2,'Экран отделяет влияние тени от испарения.','investigate the effect of shade separately',['To block rain','To protect sensors','To isolate the effect of shade','To increase soil moisture']]])
 ]
+const originalTypes = {
+  seeds:['Main idea','Vocabulary','Detail','Purpose','Detail'],
+  clay:['Detail','Detail','Detail','Vocabulary','Purpose'],
+  roof:['Purpose','Detail','Detail','Vocabulary','Purpose']
+}
+
 export const readings = [
   ...originals.map(r => ({
-    ...r, format: r.exam === 'IELTS' ? 'True / False / Not Given' : 'Read an Academic Passage'
+    ...r, format: r.exam === 'IELTS' ? 'True / False / Not Given' : 'Read an Academic Passage',
+    qs:r.qs.map((question,i)=>({...question,type:originalTypes[r.id]?.[i] || 'True / False / Not Given'}))
   })),
   ...completions, ...comparisons, ...argumentsReading, ...wordReadings, ...toeflReading
 ]

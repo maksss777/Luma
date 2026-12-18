@@ -27,7 +27,7 @@ export function filterSets(sets,query,mode,favorites,active,finished){
  const normalize=s=>s.toLowerCase().replaceAll('ё','е')
  const words=normalize(query).trim().split(/\s+/)
  return sets.filter(p=>{
-  const text=normalize([p.title,p.topic,p.level,p.heading,p.prompt,p.category,p.format,...(p.types||[])].join(' '))
+  const text=normalize([p.title,p.titleEn,p.topic,p.level,p.heading,p.prompt,p.category,p.format,...(p.types||[])].join(' '))
   return words.every(w=>text.includes(w))&&(
    mode==='all'||mode==='favorites'&&favorites.includes(p.id)||
    mode==='open'&&active.includes(p.id)||mode==='done'&&finished.includes(p.id)||
