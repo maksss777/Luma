@@ -1,6 +1,7 @@
+import {carousel,enter,glide,changeQuestion} from './motion.mjs'
 import {renderVisual} from './task1.mjs'
 import {taskNames,durations,targets,sentenceBoard,sentenceAnswer} from './writing-formats.mjs'
-import {diagram} from './diagrams.mjs'
+import {diagram,formatSketch} from './diagrams.mjs'
 import {readingBand,recentReading,maximum,writingBand} from './scores.mjs'
 import {week,streak,filterSets,rewrite,timeLeft,findIssues} from './learn.mjs'
 import {prompts,countWords,renderReview} from './writing.mjs'
@@ -67,12 +68,6 @@ function pop(title,html){
 modal.addEventListener('click',e=>{if(e.target===modal&&e.offsetX<0)modal.close()})
 const toggle=()=>`<div class="switch">${['IELTS','TOEFL'].map(e=>`<button data-exam="${e}" aria-pressed="${exam===e}">${examName(e)}</button>`).join('')}</div>`
 function title(label,sw=true){return `<div class="row heading"><h1>${label}</h1>${sw?toggle():''}</div>`}
-const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-function enter(el,dx=0,dy=10,delay=0,duration=330){
- if(!el||reduce.matches)return
- el.animate([{opacity:0,transform:`translate(${dx}px,${dy}px)`},{opacity:1,transform:'translate(0,0)'}],
- {duration,delay,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'})
-}
 const pages=['home','practice','progress','library']
 function navIndex(v){return pages.includes(v)?pages.indexOf(v):1}
 function moveNav(){
@@ -82,6 +77,7 @@ function moveNav(){
  $('nav').style.setProperty('--nav-width',entry.offsetWidth+'px')
 }
 window.addEventListener('resize',moveNav)
+document.fonts.ready.then(moveNav)
 function shell(){
  const menu=[['home',t('Обзор')],['book',t('Практика')],['chart',t('Прогресс')],['library',t('Материалы')]]
  if(!$('nav a'))$('nav').innerHTML=menu.map(([k,t],i)=>button(icon(k)+t,pages[i],'navItem')).join('')
@@ -130,8 +126,8 @@ function activity(){
  <div class="row"><h3>${t('Цель на неделю')}</h3><button class="ico" id="goal" aria-label="${t('Изменить цель')}" title="${t('Изменить цель')}">${icon('edit')}</button></div>
  <div class="activityBody">
  <div class="ring" role="img" aria-label="${t('Выполнено {pct}%',{pct})}">
- <svg viewBox="0 0 120 120"><defs><linearGradient id="arc" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#387ded"/><stop offset="1" stop-color="#13c9a0"/></linearGradient></defs>
- <circle cx="60" cy="60" r="51" stroke="#e2f0f5" stroke-width="10" fill="none"/>
+ <svg viewBox="0 0 120 120"><defs><linearGradient id="arc" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#fc9d6f"/><stop offset="1" stop-color="#d95764"/></linearGradient></defs>
+ <circle cx="60" cy="60" r="51" stroke="#f3d8c9" stroke-width="10" fill="none"/>
  <circle class="value" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-pct}" stroke-linecap="round" stroke="url(#arc)" stroke-width="10" fill="none"/></svg>
  <div><b>${total}<span> / ${goal}</span></b><small>${t('занятий')}</small></div></div>
  <div class="weekText"><strong>${pct===100?t('Цель достигнута!'):total?t('Так держать!'):t('Всё впереди!')}</strong>
@@ -158,7 +154,7 @@ function home(){
  const sets=readers(),works=writers(),logs=events(),running=sets.find(inProgress),draft=works.find(inProgress)
  const choose=group=>group.find(p=>!logs.some(x=>x.item.id===p.id))||group[new Date().getDay()%group.length]
  const first=running||choose(sets),second=draft||choose(works)
- const slides=[first,second,sets.find(x=>x!==first)]
+ const slides=[first,second,choose(sets.filter(x=>x!==first))]
  if(!running&&draft)slides.splice(0,2,second,first)
  const due=state.queue.filter(x=>x.exam===exam&&x.due&&x.due<=Date.now())
  const resume=logs.filter(x=>x.item.exam===exam)
@@ -168,15 +164,33 @@ function home(){
   return button(`<div class="skillTitle"><span class="tile">${icon(isRead?'book':'edit')}</span><h3>${kind}</h3></div>
    <p>${isRead?`${count(group.length,'текст')} · ${t('{n} вопросов',{n:group.length*5})}`:`${count(group.length,'тема')} · ${exam==='IELTS'?'Task 1 & 2':t('3 формата')}`}</p>
    <img src="/${isRead?'book':'pen'}.svg" alt="">
+   <div class="skillProgress"><span>${t('Пройдено · {n} / {m}',{n:completed,m:group.length})}</span><div class="meter"><i style="width:${100*completed/group.length}%"></i></div></div>
    <span class="goSkill">${completed===group.length?t('Повторить'):group.some(inProgress)?t('Продолжить'):t('Выбрать тему')} ${icon('arrow')}</span>`,'practice/'+(isRead?'read':'write'),'skill '+kind)
+ }
+ function scene(p,i){
+  const active=inProgress(p),isR=!p.kind
+  const duration=isR?10:durations[p.kind]
+  const free=isR&&active&&!state.attempts.find(x=>x.rid===p.id&&!x.finished)?.deadline
+  const title=nameOf(p)
+  const theme=['lake','city','coast'][i]
+  const tag=active?t('Продолжить занятие'):i===0?t('Практика дня'):isR?t('Работа с текстом'):t('Письменная практика')
+  return `<article class="scene ${theme}${i===0?' current':''}" ${i?'inert':''}>
+    <img src="/${theme}.svg" alt="">
+    <div class="feature"><div class="kicker">${icon(active?'time':'sun')}${tag}</div>
+     <h2 class="${title.length>48?'long':title.length>30?'medium':''}">${esc(title)}</h2>
+     <div class="meta"><b>${p.level}</b> ${isR?'Reading':'Writing'} <i></i> ${isR?t('{n} вопросов',{n:5}):taskNames[p.kind]} <i></i> ${icon('time')} ${free?t('Без таймера'):t('{n} мин',{n:duration})}</div>
+     ${button((active?t('Продолжить'):t('Начать практику'))+icon('arrow'),destination(p),'btn primary')}
+    </div>
+   </article>`
  }
  const lesson=exam==='IELTS'?['facts',t('False или Not Given?'),t('Как отличить противоречие от отсутствия данных.')]:['mail',t('Вежливая просьба'),t('Как сформулировать просьбу в письме.')]
  main.innerHTML=title(state.user.login?t('Привет, {name}!',{name:esc(state.user.name)}):t('Моя подготовка'))+`
  <div class="overview">
   <section class="hero" aria-label="${t('Рекомендованные задания')}">
-   <div class="feature" aria-live="polite"></div>
+   ${slides.map(scene).join('')}
+   <span class="srOnly" role="status" aria-atomic="true"></span>
    <div class="row heroNav">
-    <div class="dots">${slides.map((s,i)=>`<button aria-label="${t('Показать задание {n}',{n:i+1})}" data-slide="${i}"></button>`).join('')}</div>
+    <div class="dots">${slides.map((s,i)=>`<button aria-label="${t('Показать задание {n}',{n:i+1})}" data-slide="${i}" aria-pressed="${i===0}"></button>`).join('')}</div>
     <div class="arrows"><button class="round" id="heroPrev" aria-label="${t('Предыдущее задание')}">${icon('back')}</button><button class="round" id="heroNext" aria-label="${t('Следующее задание')}">${icon('arrow')}</button></div>
    </div>
   </section>${activity()}
@@ -187,31 +201,7 @@ function home(){
  <div class="below"><div><div class="row sub"><h2>${resume.length?t('Последние занятия'):t('С чего начать')}</h2>${resume.length?button(t('Вся история')+' '+icon('arrow'),'progress','link'):''}</div>
  ${resume.length?history(resume.slice(0,3)):button(`<span class="tile">${icon('goal')}</span><div><strong>${t('Первая тренировка')}</strong><small>${t('Ответьте на пять вопросов и посмотрите разбор.')}</small></div>${icon('arrow')}`,destination(first),'card line tutorial')}</div>
  <div><h2 class="sub">${t('Из материалов')}</h2>${button(`<span class="tile">${icon('library')}</span><div><strong>${lesson[1]}</strong><small>${lesson[2]}</small></div>${icon('arrow')}`,'library/'+lesson[0],'card line tutorial')}</div></div>`
- let pos=0
- function slide(next,dir=0){
-  pos=(next+slides.length)%slides.length
-  const p=slides[pos],active=inProgress(p),isR=!p.kind
-  const duration=isR?10:durations[p.kind]
-  const free=isR&&active&&!state.attempts.find(x=>x.rid===p.id&&!x.finished)?.deadline
-  const hero=$('.hero')
-  hero.dataset.palette=pos
-  $('.feature').innerHTML=`<div class="kicker">${icon(active?'time':'sun')}${active?t('Продолжить занятие'):pos===0?t('Практика дня'):isR?t('Работа с текстом'):t('Письменная практика')}</div>
-   <h2>${nameOf(p)}</h2><div class="meta">${icon(isR?'book':'edit')} ${isR?'Reading':'Writing'} <i></i> ${isR?t('{n} вопросов',{n:5}):taskNames[p.kind]} <i></i> ${icon('time')} ${free?t('Без таймера'):t('{n} мин',{n:duration})}</div>
-   ${button((active?t('Продолжить'):t('Начать практику'))+icon('arrow'),destination(p),'btn primary')}`
-  document.querySelectorAll('[data-slide]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===pos)))
-  if(dir)enter($('.feature'),dir*18,0)
- }
- slide(0)
- listen('#heroNext',()=>slide(pos+1,1))
- listen('#heroPrev',()=>slide(pos-1,-1))
- document.querySelectorAll('[data-slide]').forEach((el,i)=>el.onclick=()=>slide(i,Math.sign(i-pos)))
- let startTouch
- $('.hero').addEventListener('touchstart',e=>startTouch=e.changedTouches[0],{passive:true})
- $('.hero').addEventListener('touchend',e=>{
-  if(!startTouch)return
-  const dx=startTouch.clientX-e.changedTouches[0].clientX,dy=startTouch.clientY-e.changedTouches[0].clientY
-  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)slide(pos+Math.sign(dx),Math.sign(dx))
- },{passive:true})
+ carousel($('.hero'))
  bindDays()
 }
 const label=p=>taskNames[p.kind] + (p.kind==='discussion'?'':' · '+p.format.replace('Build a sentence: ',''))
@@ -268,7 +258,8 @@ function practice(tab){
    const active=inProgress(p),result=done.find(e=>e.item.id===p.id)
    const detail=isR?t('10 мин · 5 вопросов'):t('{n} мин',{n:durations[p.kind]})+' · '+taskHint(p)
    return `<article class="card catalogue ${isR?'rc':'wc'}"><div class="row"><span class="tag ${isR?'Reading':'Writing'}">${p.level} · ${esc(p.category)}</span>${pin(p.id)}</div>
-    <h3>${esc(p.title)}</h3><small>${esc(isR?p.topic:p.types[0])}</small><p class="meta">${icon('time')}${detail}</p>
+    <div class="subject"><div><h3>${esc(p.title)}</h3><small>${esc(isR?p.topic:p.types[0])}</small></div>${formatSketch(p)}</div>
+    <p class="meta">${icon('time')}${detail}</p>
     <small>${active?isR?t('В процессе'):t('Есть черновик'):result?t('Последний результат · {r}',{r:result.result}):t('Ещё не пройдено')}</small>
     ${button((active?t('Продолжить'):result?t('Повторить'):t('Начать'))+icon('arrow'),destination(p),'btn soft')}</article>`
   }).join('')||`<div class="card empty">${t('Нет подходящих заданий.')}</div>`
@@ -276,13 +267,14 @@ function practice(tab){
   $('#more').hidden=limit>=matching.length
   $('#found').textContent=t('Найдено заданий · {n}',{n:matching.length})
  }
- function update(){
+ function update(event){
   catalogueFilters.set(filterKey,Object.fromEntries(['query','level','category','type','filter'].map(id=>[id,$('#'+id).value])))
   const eligible=categoryItems().filter(p=>(!$('#level').value||p.level===$('#level').value)
    &&(!$('#type').value||p.types.includes($('#type').value)))
   matching=filterSets(eligible,$('#query').value,$('#filter').value,state.favorites,activeIds,doneIds)
   limit=12
   render()
+  if(event?.type==='change')enter($('#sets'),18,0,0,360)
  }
  listen('#reset',()=>{
   for(const id of ['#query','#level','#category'])$(id).value=''
@@ -292,8 +284,14 @@ function practice(tab){
  })
  $('#query').oninput=update
  for(const id of ['#level','#type','#filter'])$(id).onchange=update
- $('#category').onchange=()=>{rebuildTypes();update()}
- listen('#more',()=>{limit+=12;render()})
+ $('#category').onchange=event=>{rebuildTypes();update(event)}
+ listen('#more',()=>{
+  const start=limit
+  limit+=12;render()
+  const added=[...document.querySelectorAll('.catalogue')].slice(start)
+  added.forEach((card,i)=>enter(card,22,0,Math.min(i,5)*34))
+  added[0]?.querySelector('a')?.focus({preventScroll:true})
+ })
  const remembered=catalogueFilters.get(filterKey)
  if(remembered)$('#category').value=remembered.category
  rebuildTypes()
@@ -324,7 +322,7 @@ function account(signup=false){
 }
 listen('#profile',()=>account())
 function events(){
- return [...state.attempts.filter(a=>a.finished).map(a=>({at:a.finished,item:readInfo(a.rid),tag:'Reading',result:a.score+' / 5 · '+readingBand(readInfo(a.rid).exam,a.score,5).toFixed(1)+' / '+maximum(readInfo(a.rid).exam),url:'read/'+a.id})),
+ return [...state.attempts.filter(a=>a.finished).map(a=>({at:a.finished,item:readInfo(a.rid),tag:'Reading',score:a.score,result:a.score+' / 5 · '+readingBand(readInfo(a.rid).exam,a.score,5).toFixed(1)+' / '+maximum(readInfo(a.rid).exam),url:'read/'+a.id})),
  ...state.works.map(w=>({at:w.created,item:writeInfo(w.pid),tag:'Writing',result:t('{n} сл.',{n:w.words}),url:'review/'+w.pid+'/'+w.id}))].sort((a,b)=>b.at-a.at)
 }
 function bindGoal(){listen('#goal',()=>{
@@ -346,10 +344,12 @@ function queue(){
 }
 function progress(){
  const logs=events().filter(x=>x.item.exam===exam),rs=logs.filter(x=>x.tag==='Reading'),ws=logs.filter(x=>x.tag==='Writing')
- const pct=rs.length?Math.round(rs.reduce((s,x)=>s+parseInt(x.result),0)/rs.length*20)+'%':'—'
- main.innerHTML=title(t('Прогресс'))+`<div class="three stats"><section class="card Reading"><h3>${t('Точность Reading')}</h3><strong>${pct}</strong><small>${t('Пройдено тестов · {n}',{n:rs.length})}</small></section><section class="card Writing"><h3>${t('Версии Writing')}</h3><strong>${ws.length}</strong><small>${t('Разных тем · {n}',{n:new Set(ws.map(x=>x.item.id)).size})}</small></section>${activity()}</div>
+ const pct=rs.length?Math.round(rs.reduce((s,x)=>s+x.score,0)/rs.length*20)+'%':'—'
+ main.innerHTML=title(t('Прогресс'))+`<div class="three stats"><section class="card Reading"><h3>${t('Точность Reading')}</h3><strong>${pct}</strong><small>${t('Пройдено тестов · {n}',{n:rs.length})}</small>
+ ${button(t('К заданиям')+icon('arrow'),'practice/read','goSkill')}</section><section class="card Writing"><h3>${t('Версии Writing')}</h3><strong>${ws.length}</strong><small>${t('Разных тем · {n}',{n:new Set(ws.map(x=>x.item.id)).size})}</small>
+ ${button(t('К темам')+icon('arrow'),'practice/write','goSkill')}</section>${activity()}</div>
  <p class="muted">${t('Цель общая для двух экзаменов. Точность включает повторные попытки. Пропуски считаются ошибками.')}</p>
- <h2 class="sub">${t('Незавершённые задания')}</h2><div class="stack">${[...state.attempts.filter(a=>!a.finished&&readInfo(a.rid).exam===exam).map(a=>button(nameOf(readInfo(a.rid))+icon('arrow'),'read/'+a.id,'card row resume')),...state.drafts.filter(d=>writeInfo(d.pid).exam===exam).map(d=>button(nameOf(writeInfo(d.pid))+icon('arrow'),'write/'+d.pid,'card row resume'))].join('')||`<p>${t('Нет незавершённых заданий.')}</p>`}</div>
+ <h2 class="sub">${t('Незавершённые задания')}</h2><div class="stack">${[...state.attempts.filter(a=>!a.finished&&readInfo(a.rid).exam===exam).map(a=>button(nameOf(readInfo(a.rid))+icon('arrow'),'read/'+a.id,'card row resume')),...state.drafts.filter(d=>writeInfo(d.pid).exam===exam).map(d=>button(nameOf(writeInfo(d.pid))+icon('arrow'),'write/'+d.pid,'card row resume'))].join('')||`<div class="card row emptyProgress"><span>${icon('check')}${t('Нет незавершённых заданий.')}</span>${button(t('Выбрать тренировку')+icon('arrow'),'practice','link')}</div>`}</div>
  ${queue()}<h2 class="sub">${t('История занятий')}</h2>${history(logs)}`
  bindDays()
 }
@@ -358,7 +358,7 @@ function start(id){
  const active=inProgress(r)
  if(active){location.replace('#'+active);return}
  main.innerHTML=back()+`<section class="card intro"><span class="tag Reading">${examName(exam)} · Reading</span><h1>${nameOf(r)}</h1>
- <p>${r.types.map(esc).join(' · ')}</p>
+ <p class="introTopics">${r.types.map(type=>'<span>'+esc(type)+'</span>').join('')}</p>
  <p>${t('Опирайтесь на текст. Следуйте инструкции каждого вопроса и соблюдайте ограничение по числу слов.')}</p>
  <h3>${t('{n} вопросов',{n:5})} · ${r.level}</h3>
  <label class="check"><input id="timed" type="checkbox" checked> ${t('Таймер на 10 минут')}</label>
@@ -441,18 +441,22 @@ function reading(a){
  <div class="mobileTabs"><button id="textTab">${t('Текст')}</button><button id="qTab" class="active">${t('Вопросы')}</button></div>
  <div class="split" id="split"><section class="card passage" lang="en"><h2>${esc(x.heading)}</h2>${x.body.split('\n\n').map(s=>'<p>'+esc(s)+'</p>').join('')}</section><section class="card questions"></section></div>`
  function paint(dir=0){
+  const old=$('.questionPane')
+  const focus=$('.questions').contains(document.activeElement)?document.activeElement:null
   local(position,current)
   const q=x.qs[current]
   $('.questions').innerHTML=`<div class="numbers">${x.qs.map((_,i)=>`<button aria-label="${t('Вопрос {n}',{n:i+1})}" class="${i===current?'current':a.answers[i]!==null?'answered':''}">${i+1}</button>`).join('')}</div>
   <div class="meter readProgress"><i style="width:${a.answers.filter(v=>v!==null).length*20}%"></i></div>
+  <div class="questionViewport"><div class="questionPane">
   <small>${t('Вопрос {n} из 5',{n:current+1})} · ${esc(q.type || x.format)}</small>
   <h3 lang="en">${esc(q.q)}</h3>${questionFigure(q,x.id)}
   ${answerFields(q,a.answers[current],a.id,current)}
+  </div></div>
   <div class="marks">${[t('Уверен'),t('Сомневаюсь')].map((o,j)=>`<button aria-pressed="${a.marks[current]===!j}">${o}</button>`).join('')}</div>
   <div class="row"><button class="round" id="prev" aria-label="${t('Назад')}" ${current?'':'disabled'}>${icon('back')}</button><button id="next" class="btn">${current===4?t('Завершить'):t('Далее')} ${icon('arrow')}</button></div>`
-  if(dir){
-   enter($('.questions h3'),dir*14,0,0,220)
-   enter($('.opts'),dir*18,0,25,240)
+  if(focus){
+   const target=focus.id==='prev'&&current>0?'#prev':focus.id==='next'?'#next':'.numbers .current'
+   $(target).focus({preventScroll:true})
   }
   document.querySelectorAll('.numbers button').forEach((el,i)=>el.onclick=()=>{const dir=Math.sign(i-current);current=i;paint(dir)})
   function record(field,value){
@@ -490,8 +494,9 @@ function reading(a){
    pop(t('Завершить тест?'),`<p>${blanks?t('Пропущено вопросов: {n}. Они будут учтены как ошибки.',{n:blanks}):t('Все ответы выбраны. После сдачи изменить их нельзя.')}</p><button class="btn" id="confirm">${t('Проверить ответы')}</button>`)
    listen('#confirm',async()=>{if(submitting)return;submitting=true;try{await persist(true)}finally{submitting=false}})
   })
+  changeQuestion(old,$('.questionPane'),dir)
  }
- for(const k of ['text','q'])listen('#'+k+'Tab',()=>{$('#split').classList.toggle('text',k==='text');$('#textTab').classList.toggle('active',k==='text');$('#qTab').classList.toggle('active',k==='q');enter(k==='text'?$('.passage'):$('.questions'),k==='text'?-10:10,0,0,200)})
+ for(const k of ['text','q'])listen('#'+k+'Tab',()=>{$('#split').classList.toggle('text',k==='text');$('#textTab').classList.toggle('active',k==='text');$('#qTab').classList.toggle('active',k==='q');enter(k==='text'?$('.passage'):$('.questions'),k==='text'?-38:38,0,0,410)})
  paint()
  if(dirty)persist().catch(e=>notice(e.message))
  if(a.deadline){
@@ -700,13 +705,15 @@ function library(id){
   opinion:['Online classes reduce travel costs. Какой пример напрямую поддерживает мысль?',['My laptop has a large screen.','Last term I saved $90 on bus fares by studying online.','Our classes start early.'],1,'Во втором варианте показана конкретная экономия на поездках.'],
   mail:['Как вежливо предложить изменить время встречи?',['You must change the time.','Could we meet at 3 pm instead?','I dislike mornings.'],1,'Вопрос с could звучит вежливо и предлагает конкретное время.']
  }
+ const lessonFormat={facts:'True / False / Not Given',context:'Read an Academic Passage',opinion:'essay',mail:'email'}
  const memory='lessons-'+state.user.cacheId
  const passed=new Set(local(memory)||[])
  main.innerHTML=title(t('Материалы'),false)+`<div class="row sub"><p>${t('Откройте правило, разберите пример и проверьте себя.')}</p><b id="learned"></b></div>
  <div class="stack">${notes.map(([key,skill,heading,a,q,z,dest])=>{
   const [question,options]=quizzes[key]
   return `<details class="card lesson" ${id===key?'open':''}>
-   <summary><span class="tag ${skill}">${skill}</span> ${t(heading)} <span class="studied" data-key="${key}"></span></summary>
+   <summary>${formatSketch({format:lessonFormat[key]})}
+    <span class="lessonTitle"><span class="tag ${skill}">${skill}</span>${t(heading)}</span><span class="studied" data-key="${key}"></span>${icon('down')}</summary>
    <p>${t(a)}</p><blockquote>${q}</blockquote><p>${t(z)}</p>
    <section class="quiz" data-quiz="${key}"><h3>${t('Проверьте себя')}</h3><p>${t(question)}</p>
     <div class="opts stack">${options.map((option,i)=>`<button aria-pressed="false" data-opt="${i}"><i></i>${t(option)}</button>`).join('')}</div>
@@ -752,6 +759,7 @@ async function load(reason){
  const different=location.hash!==previous
  const lastY=scrollY
  const oldSwitch=$('.switch [aria-pressed="true"]')?.getBoundingClientRect()
+ const oldTab=$('.tabs .active')?.getBoundingClientRect()
  clearInterval(interval);interval=null;modal.close()
  main.setAttribute('aria-busy','true')
  try{
@@ -760,6 +768,7 @@ async function load(reason){
   if(version!==serial)return
   state=data
   view=next
+  main.dataset.page=view
   shell()
   if(view==='practice')practice(id)
   else if(view==='progress')progress()
@@ -773,17 +782,23 @@ async function load(reason){
   if(different||firstLoad)window.scrollTo(0,0)
   else window.scrollTo(0,lastY)
   if(firstLoad)enter($('header'),0,-10,0,420)
-  if(oldSwitch&&reason==='exam'&&!reduce.matches){
-   const to=$('.switch [aria-pressed="true"]')
-   if(to)to.animate([{transform:`translateX(${oldSwitch.x-to.getBoundingClientRect().x}px)`},{transform:'translateX(0)'}],{duration:250,easing:'ease-out'})
+  const tabChange=old==='practice'&&view==='practice'&&different
+  const examChange=reason==='exam'
+  if(examChange){
+   const active=$('.switch [aria-pressed="true"]')
+   glide(active,oldSwitch)
+   active?.focus({preventScroll:true})
   }
-  const children=[...main.children].filter(el=>reason!=='exam'||!el.classList.contains('heading'))
-  children.slice(0,9).forEach((el,i)=>{
-   if(getComputedStyle(el).display==='none')return
-   enter(el,dir*16,dir?2:12,Math.min(i,5)*(firstLoad?60:28),firstLoad?490:300)
+  if(tabChange)glide($('.tabs .active'),oldTab)
+  const direction=examChange?(exam==='IELTS'?-1:1):dir
+  const children=[...main.children].filter(el=>{
+   if((examChange||tabChange)&&el.matches('.heading,.catalogTop,.filters'))return false
+   return el.getClientRects().length>0
   })
-  if(view==='practice')document.querySelectorAll('.catalogue').forEach((card,i)=>enter(card,0,8,i*34,260))
-  if(different&&!firstLoad)main.focus({preventScroll:true})
+  children.slice(0,8).forEach((el,i)=>{
+   enter(el,direction*44,direction?0:12,Math.min(i,4)*(firstLoad?55:26),firstLoad?560:440)
+  })
+  if(different&&!firstLoad)(tabChange?$('.tabs .active'):main)?.focus({preventScroll:true})
   const h=main.querySelector('h1,h2')
   document.title=(h?.textContent||t('Подготовка к экзаменам'))+' · Luma'
   previous=location.hash

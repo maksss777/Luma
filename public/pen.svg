@@ -2,7 +2,7 @@
 <defs>
 <linearGradient id="cover" x2=".7" y2="1"><stop stop-color="#4fdcc1"/><stop offset="1" stop-color="#0b9e94"/></linearGradient>
 <linearGradient id="sheet" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#edfff9"/></linearGradient>
-<linearGradient id="pen"><stop stop-color="#ffab35"/><stop offset=".29" stop-color="#ffdb79"/><stop offset=".3" stop-color="#ffc448"/><stop offset=".8" stop-color="#ffa333"/><stop offset=".81" stop-color="#ee7630"/></linearGradient>
+<linearGradient id="pen"><stop stop-color="#fa9c63"/><stop offset=".29" stop-color="#ffd597"/><stop offset=".3" stop-color="#ffbc6a"/><stop offset=".8" stop-color="#f89b56"/><stop offset=".81" stop-color="#da6c48"/></linearGradient>
 <filter id="s"><feGaussianBlur stdDeviation="6"/></filter>
 </defs>
 <ellipse cx="111" cy="145" rx="71" ry="9" fill="#1b9686" opacity=".25" filter="url(#s)"/>

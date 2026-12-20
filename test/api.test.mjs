@@ -173,9 +173,19 @@ test('Конфликт черновиков не затирает свежую �
 })
 test('Веб-сервер отдаёт локальные стили и исполняемые модули',async t=>{
  const {url}=await open(t)
- for(const name of ['','logo.svg','lake.svg','book.svg','pen.svg','theme.css','styles.css','learn.mjs','writing.mjs','i18n.mjs','app.mjs','scores.mjs','diagrams.mjs','writing-formats.mjs','task1.mjs','writing-bank.mjs']){
+ for(const name of ['','logo.svg','lake.svg','coast.svg','city.svg','book.svg','pen.svg','theme.css','styles.css','learn.mjs','writing.mjs','i18n.mjs','app.mjs','motion.mjs','scores.mjs','diagrams.mjs','writing-formats.mjs','task1.mjs','writing-bank.mjs']){
   const res=await fetch(url+'/'+name)
-  assert.equal(res.status,200)
+  assert.equal(res.status,200,name)
   assert.ok((await res.text()).length>50)
  }
+})
+test('Обе части Onest доступны локально с лицензией и типом WOFF2',async t=>{
+ const {url}=await open(t)
+ for(const script of ['cyrillic','latin']){
+  const res=await fetch(url+'/onest-'+script+'.woff2')
+  assert.equal(res.status,200)
+  assert.equal(res.headers.get('content-type'),'font/woff2')
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString('ascii',0,4),'wOF2')
+ }
+ assert.match(await (await fetch(url+'/Onest-OFL.txt')).text(),/SIL Open Font License/i)
 })

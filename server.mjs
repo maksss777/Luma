@@ -20,7 +20,10 @@ const valid=(ok,msg)=>{if(!ok) fail(msg)}
 const entry=fileURLToPath(new URL('.',import.meta.url))
 const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/scores.mjs':'scores.mjs','/diagrams.mjs':'diagrams.mjs','/writing.mjs':'writing.mjs',
  '/task1.mjs':'task1.mjs','/writing-bank.mjs':'writing-bank.mjs','/writing-formats.mjs':'writing-formats.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
-const mime={html:'text/html',mjs:'text/javascript',svg:'image/svg+xml',css:'text/css'}
+for (const asset of ['onest-latin.woff2','onest-cyrillic.woff2','Onest-OFL.txt','city.svg','coast.svg','motion.mjs']) {
+ assets['/'+asset]=asset
+}
+const mime={html:'text/html',mjs:'text/javascript',svg:'image/svg+xml',css:'text/css',woff2:'font/woff2',txt:'text/plain'}
 
 export function makeApp(file=':memory:'){
  const db=new DatabaseSync(file)
@@ -52,7 +55,8 @@ export function makeApp(file=':memory:'){
    const url=req.url
    if(req.method==='GET'&&Object.hasOwn(assets,url)){
     const f=assets[url], buf=readFileSync(resolve(entry,'public',f))
-    res.setHeader('Content-Type',mime[f.split('.').pop()]+'; charset=utf-8')
+    const type=mime[f.split('.').pop()]
+    res.setHeader('Content-Type',type+(type==='font/woff2'?'':'; charset=utf-8'))
     return res.end(buf)
    }
    if(req.method!=='POST'||!url.startsWith('/api/'))fail('Не найдено',404)

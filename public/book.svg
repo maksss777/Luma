@@ -1,20 +1,20 @@
 <svg viewBox="0 0 209 166" xmlns="http://www.w3.org/2000/svg">
 <defs>
- <linearGradient id="cover" x2=".3" y2="1"><stop stop-color="#226ba9"/><stop offset="1" stop-color="#2148a6"/></linearGradient>
- <linearGradient id="pages"><stop stop-color="#fff"/><stop offset=".41" stop-color="#fcffff"/><stop offset=".505" stop-color="#abc9ea"/><stop offset=".6" stop-color="#f3fcff"/><stop offset="1" stop-color="white"/></linearGradient>
+ <linearGradient id="cover" x2=".3" y2="1"><stop stop-color="#7766d1"/><stop offset="1" stop-color="#423288"/></linearGradient>
+ <linearGradient id="pages"><stop stop-color="#fff"/><stop offset=".41" stop-color="#fcffff"/><stop offset=".505" stop-color="#c5bce5"/><stop offset=".6" stop-color="#f3fcff"/><stop offset="1" stop-color="white"/></linearGradient>
  <filter id="s"><feGaussianBlur stdDeviation="6"/></filter>
 </defs>
 <ellipse cx="105" cy="140" rx="79" ry="10" fill="#3a79b3" opacity=".26" filter="url(#s)"/>
 <g transform="rotate(-11 104 86)">
 <path fill="url(#cover)" d="M10 52Q8 47 14 46l83 4q7 1 12 0l86-3q5 0 4 6l-7 85q0 4-5 4l-70-2q-13 10-26 0l-70 2q-5 0-5-6Z"/>
-<path fill="#5798ff" d="M9 44q0-5 6-5l90 5 88-4q6-1 6 6l-7 83-76 3q-12 10-25 0l-75 2Z"/>
-<path fill="#abc5ed" d="m19 41 86-4 84 4-6 84q-39-4-79 8-47-10-80-6Z"/>
+<path fill="#9180ed" d="M9 44q0-5 6-5l90 5 88-4q6-1 6 6l-7 83-76 3q-12 10-25 0l-75 2Z"/>
+<path fill="#a198d5" d="m19 41 86-4 84 4-6 84q-39-4-79 8-47-10-80-6Z"/>
 <path fill="#f9ffff" d="M22 34q40-3 82 14 43-24 83-15l-5 87q-43-3-78 12-41-13-77-9Z"/>
 <path fill="#cadcf2" d="M26 35q40-3 78 14 43-24 79-15l-3 82q-39 0-76 16-39-17-75-12Z"/>
 <path fill="url(#pages)" d="M30 25q38-5 74 21 42-28 77-23l-5 88q-43 2-72 21-37-22-72-20Z"/>
-<g stroke="#8aadd4" fill="none" stroke-width="3" stroke-linecap="round">
+<g stroke="#a49ac9" fill="none" stroke-width="3" stroke-linecap="round">
 <path d="M45 47q26 1 44 12M45 60q26 1 44 12M45 73q26 1 44 12M45 86q17 1 26 6M120 65q22-13 43-14M120 78q22-13 42-14M120 91q16-10 30-11"/></g>
 <path fill="#ff8954" d="M134 30q9-4 18-5l-1 51-9-6-9 11z"/>
 </g>
-<g fill="#328be2"><path d="M29 7q2 13 14 15-12 1-14 14-2-13-14-14Q27 20 29 7"/><circle cx="53" cy="25" r="3"/></g><path fill="#ffaf48" d="M187 121q2 10 12 11-10 1-12 12-1-11-11-12 10-1 11-11"/>
+<g fill="#7362c7"><path d="M29 7q2 13 14 15-12 1-14 14-2-13-14-14Q27 20 29 7"/><circle cx="53" cy="25" r="3"/></g><path fill="#ffaf48" d="M187 121q2 10 12 11-10 1-12 12-1-11-11-12 10-1 11-11"/>
 </svg>

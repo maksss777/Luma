@@ -68,3 +68,39 @@ export function diagram(id, active) {
     <text x="154" y="${25+i*40}" fill="white" font-size="14" text-anchor="middle">${i+1}</text>`
   }).join('')}</svg>`
 }
+
+// Illustrate the format, independent of the language and answer key.
+const sketches = {
+ check:'<rect x="13" y="13" width="41" height="35" rx="8"/><path d="m21 30 9 9 16-19" fill="none" stroke-width="5"/>',
+ note:'<path d="M18 10h34v30L41 51H18Z"/><path d="M26 22h17M26 30h10M41 51V40h11" fill="none"/>',
+ flow:'<rect x="12" y="11" width="24" height="14" rx="4"/><rect x="32" y="36" width="24" height="14" rx="4"/><path d="M42 18h6v11m-5-4 5 5 5-5M26 43h-6V32" fill="none"/>',
+ chart:'<circle cx="31" cy="33" r="19"/><path d="M31 14v19l15 12M37 8a19 19 0 0 1 19 19H37Z" fill="#ffba79"/>',
+ people:'<circle cx="24" cy="21" r="9"/><circle cx="46" cy="23" r="7"/><path d="M33 47a13 13 0 0 1 26 0ZM8 49a16 16 0 0 1 32 0Z"/>',
+ message:'<path d="M24 20h31v24h-4v9L38 44H24Z" fill="#ffc589"/><path d="M9 10h35v23H26L15 42v-9H9Z"/><path d="M17 19h18m-18 6h12"/>',
+ diagram:'<path d="m14 22 19-11 19 11v20L33 53 14 42Z"/><path d="m14 22 19 11 19-11m-19 11v20M23 17l19 11" fill="none"/>',
+ bars:'<path d="M11 50v-16h10v16zM28 50V11h10v39zM45 50V23h10v27Z"/>',
+ trend:'<path d="M11 10v39h44M19 36l11-12 10 6 14-17m-11 0h11v11" fill="none"/>',
+ map:'<path d="m11 16 14-6 16 6 14-6v36l-14 6-16-6-14 6ZM25 10v36m16-30v36"/>',
+ table:'<rect x="11" y="13" width="44" height="36" rx="4"/><path d="M12 25h42M12 37h42M26 14v34m15-34v34"/>',
+ mail:'<rect x="10" y="15" width="46" height="33" rx="5"/><path d="m11 18 22 16 22-16m-43 28 15-15m27 15L39 31" fill="none"/>',
+ blocks:'<rect x="9" y="10" width="18" height="18" rx="4"/><rect x="35" y="10" width="18" height="18" rx="4"/><rect x="13" y="34" width="33" height="15" rx="4"/>',
+ pen:'<path d="m16 38 27-28q4-3 10 3t3 9L29 49l-17 4ZM16 38l13 11M38 16l12 12M37 52h18"/>',
+ book:'<path d="M33 49q-10-7-23-5V13q12-2 23 5 11-7 23-5v31q-13-2-23 5Zm0-31v31"/>'
+}
+const sketchFor={
+ 'True / False / Not Given':'check','Diagram labelling':'diagram','Flow-chart completion':'flow',
+ 'Completion and short answers':'note','Comparing accounts':'people','Views and arguments':'message',
+ 'Complete the Words':'blocks','Read in Daily Life':'mail','Read an Academic Passage':'book',
+ 'Pie charts':'chart','Bar chart':'bars','Line graph':'trend','Mixed charts':'bars',Table:'table',
+ Maps:'map',Plans:'map','Device diagram':'diagram',Process:'flow','Life cycle':'flow','Natural cycle':'flow',
+ sentence:'blocks',email:'mail',discussion:'message',essay:'pen'
+}
+export function formatSketch({format,kind}){
+ const type=sketchFor[format]||sketchFor[kind]||'book'
+ return `<svg class="sketch" viewBox="0 0 72 68" aria-hidden="true">
+  <circle cx="36" cy="33" r="29" fill="var(--light)"/>
+  <g transform="translate(7 7) rotate(-10 32 30) scale(.86)" fill="#fffefd" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${sketches[type]}</g>
+  <path d="M57 2q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#ee9860"/>
+  <circle cx="10" cy="52" r="3.3" fill="var(--accent)"/>
+ </svg>`
+}
