@@ -4,7 +4,8 @@
 body:before{content:'';position:fixed;inset:-48px;z-index:-1;pointer-events:none;background-image:radial-gradient(#28254126 1.3px,transparent 1.6px);background-size:24px 24px;animation:drift 26s linear infinite}
 body:after{content:'';position:fixed;z-index:-1;pointer-events:none;width:46vmax;height:46vmax;right:-18vmax;top:-16vmax;border-radius:50%;background:radial-gradient(circle,#ffdac7aa,transparent 68%);animation:float 14s ease-in-out infinite}
 
-/* Top bar */
+/* Top bar. Scrolling to a focused field or anchor leaves room for it. */
+html{scroll-padding-top:84px}
 header{position:sticky;top:0;z-index:20;background:#f3f1fae6;backdrop-filter:blur(10px);border-bottom:var(--border)}
 .bar{display:flex;align-items:center;gap:12px;width:min(1400px,100% - var(--pad)*2);height:64px;margin:auto}
 .brand{display:flex;align-items:center;gap:8px;margin-right:6px;font-size:27px;font-weight:850;letter-spacing:-.06em;line-height:1}
@@ -15,7 +16,7 @@ nav a{display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-
 nav a svg{width:18px;transition:transform .4s var(--spring)}
 nav a.active{color:#fff}
 #quick{order:1;display:flex;align-items:center;gap:8px}
-#quick>small{max-width:70px;font-size:11px;font-weight:800;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#quick>small{max-width:70px;font-size:11px;font-weight:800;line-height:1.2;color:var(--muted)}
 #quick a{display:grid;gap:4px;min-width:118px;padding:5px 10px 7px;border:var(--border);border-radius:10px;background:var(--light);font-size:12px;font-weight:800}
 #quick a small{font-size:11px;font-weight:700;color:var(--tone)}
 #quick .meter{height:7px;border-width:1.5px}
@@ -487,6 +488,7 @@ dialog[open]::backdrop{animation:veil .25s var(--ease)}
 }
 @media(max-width:710px){
  :root{--gap:12px;--pad:14px}
+ html{scroll-padding-top:0}
  header{position:static;backdrop-filter:none;background:var(--bg)}
  .bar{height:58px;gap:8px}
  .brand{margin-right:auto;font-size:24px}
