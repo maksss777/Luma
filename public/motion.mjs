@@ -128,3 +128,34 @@ export function changeQuestion(old,panel,dir){
  panel.animate([{opacity:0,translate:dir*25+'%'},{opacity:1,translate:'0'}],
   {duration:390,delay:85,easing,fill:'backwards'})
 }
+
+// Count whole numbers up from zero; the suffix (" / 5", "%") stays in place.
+export function countUp(elements){
+ if(reduced.matches)return
+ for(const el of elements){
+  const match=/^(\d+)(.*)$/s.exec(el.textContent)
+  if(!match||Number(match[1])<2)continue
+  const end=Number(match[1]),rest=match[2],duration=Math.min(1100,420+end*14)
+  let start
+  const step=now=>{
+   if(!el.isConnected)return
+   start??=now
+   const k=Math.min(1,(now-start)/duration)
+   el.textContent=Math.round(end*(1-(1-k)**3))+rest
+   if(k<1)requestAnimationFrame(step)
+  }
+  el.textContent='0'+rest
+  requestAnimationFrame(step)
+ }
+}
+
+// The illustration leans toward the pointer. Touch screens and reduced motion keep it still.
+export function parallax(root){
+ if(!root||reduced.matches||!matchMedia('(pointer: fine)').matches)return
+ const set=(x,y)=>{root.style.setProperty('--px',x);root.style.setProperty('--py',y)}
+ root.addEventListener('pointermove',e=>{
+  const r=root.getBoundingClientRect()
+  set(((e.clientX-r.left)/r.width-.5).toFixed(3),((e.clientY-r.top)/r.height-.5).toFixed(3))
+ })
+ root.addEventListener('pointerleave',()=>set(0,0))
+}

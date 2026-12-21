@@ -20,7 +20,7 @@ const valid=(ok,msg)=>{if(!ok) fail(msg)}
 const entry=fileURLToPath(new URL('.',import.meta.url))
 const assets={'/':'index.html','/theme.css':'theme.css','/learn.mjs':'learn.mjs','/app.mjs':'app.mjs','/scores.mjs':'scores.mjs','/diagrams.mjs':'diagrams.mjs','/writing.mjs':'writing.mjs',
  '/task1.mjs':'task1.mjs','/writing-bank.mjs':'writing-bank.mjs','/writing-formats.mjs':'writing-formats.mjs','/i18n.mjs':'i18n.mjs','/styles.css':'styles.css','/lake.svg':'lake.svg','/book.svg':'book.svg','/pen.svg':'pen.svg','/logo.svg':'logo.svg'}
-for (const asset of ['onest-latin.woff2','onest-cyrillic.woff2','Onest-OFL.txt','city.svg','coast.svg','motion.mjs']) {
+for (const asset of ['onest-latin.woff2','onest-cyrillic.woff2','Onest-OFL.txt','city.svg','coast.svg','motion.mjs','dashboard.mjs']) {
  assets['/'+asset]=asset
 }
 const mime={html:'text/html',mjs:'text/javascript',svg:'image/svg+xml',css:'text/css',woff2:'font/woff2',txt:'text/plain'}

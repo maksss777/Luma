@@ -69,6 +69,15 @@ export const titles={
 export function nameOf(item){return current==='en'&&item&&(titles[item.id]||item.titleEn||item.heading)||item?.title}
 
 export const en={
+ 'Добро пожаловать!':'Welcome!',
+ 'Подборка заданий':'Practice picks',
+ 'Пройдено по уровням':'Completed tasks by level',
+ 'Все':'All',
+ 'Слово дня':'Word of the day',
+ 'Предыдущее слово':'Previous word',
+ 'Следующее слово':'Next word',
+ 'Показать значение':'Show meaning',
+ 'Скрыть значение':'Hide meaning',
  'Выберите фрагменты по порядку':'Select the pieces in order',
  'Порядок слов':'Word order',
  'Верно. Сравните свой ответ с образцом.':'Correct. Compare your answer with the example.',
