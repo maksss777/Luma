@@ -173,7 +173,7 @@ test('Конфликт черновиков не затирает свежую �
 })
 test('Веб-сервер отдаёт локальные стили и исполняемые модули',async t=>{
  const {url}=await open(t)
- for(const name of ['','logo.svg','lake.svg','coast.svg','city.svg','book.svg','pen.svg','theme.css','styles.css','learn.mjs','writing.mjs','i18n.mjs','app.mjs','motion.mjs','dashboard.mjs','scores.mjs','diagrams.mjs','writing-formats.mjs','task1.mjs','writing-bank.mjs']){
+ for(const name of ['','logo.svg','lake.svg','coast.svg','city.svg','theme.css','styles.css','theme.js','learn.mjs','writing.mjs','i18n.mjs','app.mjs','motion.mjs','dashboard.mjs','scores.mjs','diagrams.mjs','writing-formats.mjs','task1.mjs','writing-bank.mjs']){
   const res=await fetch(url+'/'+name)
   assert.equal(res.status,200,name)
   assert.ok((await res.text()).length>50)

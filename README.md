@@ -56,7 +56,8 @@ Click **“Check”**, read the recommendations and choose **“Revise”**. Aft
 
 ### Progress and materials
 
-- **Overview** shows unfinished sessions, your day streak and your weekly goal. Click a date to see the results for that day.
+- **Overview** shows how much of every CEFR level you have completed. Click a level to see its next tasks. IELTS and TOEFL have their own front pages with different layouts, accent colours and exam formats. The page also shows unfinished sessions, your day streak and your weekly goal. Click a date to see the results for that day.
+- The sun or moon button in the header switches between the light and dark themes. Luma remembers the choice in this browser.
 - **Practice** lets you search tasks by topic, filter them by status and save them to favourites.
 - **Progress** keeps your attempt history and review queue. Every completed test and every new checked version of a text counts towards the weekly goal.
 - **Materials** contains four short lessons with self-check questions.
@@ -147,7 +148,8 @@ node server.mjs
 
 ### Прогресс и материалы
 
-- **Обзор** показывает незавершённые занятия, серию дней и цель на неделю. Нажмите на дату, чтобы увидеть результаты за день.
+- **Обзор** показывает, сколько заданий пройдено на каждом уровне CEFR. Нажмите на уровень, чтобы увидеть его ближайшие задания. У IELTS и TOEFL свои главные страницы: разная раскладка, акцентный цвет и форматы экзамена. Здесь же видны незавершённые занятия, серия дней и цель на неделю. Нажмите на дату, чтобы увидеть результаты за день.
+- Кнопка с солнцем или луной в шапке переключает светлую и тёмную тему. Luma запоминает выбор в этом браузере.
 - **Практика** позволяет искать задания по теме, фильтровать их по статусу и сохранять в избранное.
 - **Прогресс** хранит историю попыток и очередь повторений. В недельную цель засчитывается каждый завершённый тест и каждая новая проверенная версия текста.
 - **Материалы** содержат четыре коротких урока с вопросами для самопроверки.
